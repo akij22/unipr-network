@@ -259,11 +259,11 @@
 }
 /* On a short viewport the inspector is taller than the space beside the
  * canvas. It scrolls inside its own frame so every field stays reachable
- * instead of spilling behind the top chrome or the device dock. */
+ * instead of spilling behind the top chrome or the terminal. */
 @media (max-width: 69.99rem), (max-height: 500px) {
   .canvas-app .connection-guide {
     top: auto;
-    bottom: var(--dock-clearance);
+    bottom: var(--bottom-clearance);
     max-height: 25dvh;
   }
   .canvas-app .inspection-overlay {

@@ -117,7 +117,7 @@ test("dismisses the device catalog with Escape and returns focus to the opening 
   await menuAction(page, "Add device");
   await expect(page.getByRole("button", { name: "Add host", exact: true })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("region", { name: "Device catalog" })).not.toBeVisible();
+  await expect(page.locator(".device-rail")).toHaveAttribute("data-open", "false");
   await expect(topology).toBeFocused();
 });
 

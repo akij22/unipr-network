@@ -25,18 +25,23 @@ import {
 export function DeviceInspector({ controller }: { controller: AppController }) {
   const state = useApp(controller),
     selected = state.selection,
-    [tab, setTab] = useState("configure");
+    [tab, setTab] = useState("configure"),
+    [expanded, setExpanded] = useState(false);
   if (selected?.kind !== "device") return null;
   const device = state.document.network.devices.find(
     (d) => d.id === selected.id,
   );
   if (!device) return null;
   return (
-    <div className="inspector-stack">
+    <div className="inspector-stack" data-expanded={expanded}>
       <header className="device-inspector-header">
-        <small>Device inspector</small>
+        <img src={`/device-icons/${device.kind}.png`} alt="" />
         <h2>{state.document.layout[device.id].name}</h2>
         <small className="device-class">{device.kind} / {device.kind === "host" ? "Endpoint" : device.kind === "router" ? "Layer 3" : device.kind === "hub" ? "Layer 1" : "Layer 2"}</small>
+        <button className="resize-inspector" aria-expanded={expanded}
+          onClick={() => setExpanded(!expanded)}>
+          {expanded ? "Shrink" : "Expand"}
+        </button>
         <button
           type="button"
           aria-label="Close inspector"
@@ -190,20 +195,20 @@ function DeviceForm({
         : undefined;
   return (
     <aside className="inspector" aria-label="Device inspector">
-      <section className="inspector-group" aria-label="Identity">
-
-        <label>
-          Device name
-          <input
-            value={name}
-            aria-invalid={nameMessage ? true : undefined}
-            aria-describedby={nameMessage ? `${uid}-name-error` : undefined}
-            onChange={(e) => updateName(e.target.value)}
-          />
-        </label>
-        <FieldError id={`${uid}-name-error`} message={nameMessage} />
-      </section>
-      <section className="inspector-group" aria-label="Ports">
+      {state.tutorial && <Tutorial kind={device.kind} />}
+      {draft.kind === "router" && (
+        <nav className="setting-jumps" aria-label="Router settings">
+          {["Ports", "Routing", "Services", "Identity"].map(section => (
+            <button key={section} onClick={event => {
+              const target = event.currentTarget.closest(".inspector")
+                ?.querySelector<HTMLElement>(`section[aria-label="${section}"]`);
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView({ block: "start" });
+            }}>{section}</button>
+          ))}
+        </nav>
+      )}
+      <section tabIndex={-1} className="inspector-group" aria-label="Ports">
         <div className="group-head">
           <h3 className="group-label">{device.kind === "host" ? "Network interface" : "Ports"}</h3>
           {device.kind !== "host" && device.kind !== "bridge" && (
@@ -251,7 +256,8 @@ function DeviceForm({
             >
               <summary>
                 <code className="port-label">{port.id}</code>
-                <span className="port-address">{addressSummary}</span>
+                {(draft.kind === "router" || draft.kind === "host") &&
+                  <span className="port-address">{addressSummary}</span>}
                 <span
                   className="port-status"
                   data-connected={connected ? "true" : "false"}
@@ -260,7 +266,7 @@ function DeviceForm({
                 </span>
               </summary>
             {draft.kind === "host" && <>
-              <p className="assignment-label">Address assignment</p>
+              <p className="assignment-label">IPv4 assignment</p>
                 <div className="segmented">
                   <button
                     aria-pressed={draft.addressing.mode === "manual"}
@@ -430,7 +436,7 @@ function DeviceForm({
         })}
       </section>
       {draft.kind === "router" && (
-        <section className="inspector-group" aria-label="Routing">
+        <section tabIndex={-1} className="inspector-group" aria-label="Routing">
           <div className="group-head">
             <h3 className="group-label">Static routes</h3>
             <button
@@ -581,17 +587,8 @@ function DeviceForm({
           ))}
         </section>
       )}
-      {(draft.kind === "host" || draft.kind === "router") && (
-        <details>
-          <summary>Explore IPv4 prefix</summary>
-          <PrefixExplorer
-            initialIp={draft.ports[0]?.address?.ip}
-            initialPrefix={draft.ports[0]?.address?.prefix}
-          />
-        </details>
-      )}
       {((device.kind === "host" && device.addressing.mode === "dhcp") || device.kind === "router") && (
-        <section className="inspector-group" aria-label="Services">
+        <section tabIndex={-1} className="inspector-group" aria-label="Services">
           <h3 className="group-label">Services</h3>
           {device.kind === "host" && device.addressing.mode === "dhcp" && (
             <DhcpClient controller={controller} deviceId={device.id} />
@@ -612,7 +609,28 @@ function DeviceForm({
           )}
         </section>
       )}
-      {state.tutorial && <Tutorial kind={device.kind} />}
+      <section tabIndex={-1} className="inspector-group" aria-label="Identity">
+
+        <label>
+          Device name
+          <input
+            value={name}
+            aria-invalid={nameMessage ? true : undefined}
+            aria-describedby={nameMessage ? `${uid}-name-error` : undefined}
+            onChange={(e) => updateName(e.target.value)}
+          />
+        </label>
+        <FieldError id={`${uid}-name-error`} message={nameMessage} />
+      </section>
+      {(draft.kind === "host" || draft.kind === "router") && (
+        <details>
+          <summary>Explore IPv4 prefix</summary>
+          <PrefixExplorer
+            initialIp={draft.ports[0]?.address?.ip}
+            initialPrefix={draft.ports[0]?.address?.prefix}
+          />
+        </details>
+      )}
       <footer className="inspector-footer">
         <span
           className="apply-status"

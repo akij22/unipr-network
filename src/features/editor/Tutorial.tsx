@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { DeviceKind } from "../../domain/types";
 const tips: Record<DeviceKind, string[]> = {
   host: [
-    "Choose Manual to enter an address, or Automatic (DHCP) to request one explicitly.",
+    "For a first ping, set two hosts to Manual. Use 10.0.0.1 and 10.0.0.2 with prefix 24, then connect their orange dots.",
     "The prefix decides which destinations are on the same network.",
     "A default gateway is needed to reach other networks. Its address must be reachable on this link.",
   ],
@@ -32,12 +32,12 @@ export function Tutorial({ kind }: { kind: DeviceKind }) {
   return (
     <details className="guide">
       <summary>
-        <span className="eyebrow">Guided setup</span>
+        <strong>How to configure this {kind}</strong>
         <span className="guide-progress">
           {current + 1} of {items.length}
         </span>
       </summary>
-      <p>{items[current]}</p>
+      <p aria-live="polite">{items[current]}</p>
       <div className="guide-controls">
         <button
           className="text-button"
@@ -48,10 +48,9 @@ export function Tutorial({ kind }: { kind: DeviceKind }) {
         </button>
         <button
           className="text-button"
-          disabled={current === items.length - 1}
-          onClick={() => setStep(current + 1)}
+          onClick={() => setStep((current + 1) % items.length)}
         >
-          Next tip
+          {current === items.length - 1 ? "Start over" : "Next tip"}
         </button>
       </div>
     </details>

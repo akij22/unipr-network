@@ -74,8 +74,8 @@ test("keeps packet inspection floating during an operation", async ({ page }) =>
     await page.setViewportSize({ width, height });
     await expect(page.locator(".packet-inspector")).toBeInViewport();
     const packet = await page.locator(".packet-inspector").boundingBox();
-    const dock = await page.locator(".device-dock-pill").boundingBox();
-    expect(packet!.y + packet!.height).toBeLessThanOrEqual(dock!.y);
+    const terminal = await page.locator(".terminal-status").boundingBox();
+    expect(packet!.y + packet!.height).toBeLessThanOrEqual(terminal!.y);
     await expect.poll(async () => (await page.locator(".react-flow").boundingBox())?.height).toBe(height);
     await page.screenshot({ path: `.taste-skill/packet-${width}.png` });
   }

@@ -9,11 +9,6 @@ export function useWorkspaceActions(controller: AppController) {
   const [ping, setPing] = useState(false);
   return {
     catalog, save, networks, ping, setCatalog, setSave, setNetworks, setPing,
-    toggleCatalog: () => {
-      setPing(false);
-      void controller.dispatch({ type: "connection.cancel" });
-      setCatalog((open) => !open);
-    },
     openCatalog: () => {
       setPing(false);
       void controller.dispatch({ type: "connection.cancel" });

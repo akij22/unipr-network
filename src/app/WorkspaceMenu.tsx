@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useWorkspaceTour } from "../features/learning/WorkspaceTour";
 import type { AppController } from "./types";
 import type { WorkspaceActions } from "./use-workspace-actions";
 import { useApp } from "./use-app";
@@ -33,6 +34,7 @@ export function WorkspaceMenu({ controller, actions }: {
 }) {
   const state = useApp(controller);
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
+  const tour = useWorkspaceTour();
   const bar = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!openMenu) return;
@@ -63,6 +65,16 @@ export function WorkspaceMenu({ controller, actions }: {
         data-menu={id}
         aria-expanded={openMenu === id}
         aria-controls={`topbar-${id}`}
+        onKeyDown={event => {
+          // WebKit can skip native buttons when tabbing into a disclosure.
+          if (openMenu !== id || event.key !== "Tab" || event.shiftKey) return;
+          const first = event.currentTarget.nextElementSibling
+            ?.querySelector<HTMLButtonElement>("button:enabled");
+          if (first) {
+            event.preventDefault();
+            first.focus();
+          }
+        }}
         onClick={() => setOpenMenu(openMenu === id ? null : id)}
       >
         {MENU_LABELS[id]}
@@ -76,6 +88,7 @@ export function WorkspaceMenu({ controller, actions }: {
   const links = state.document.network.links.length;
   const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
   return (
+    <>
     <header className="topbar" ref={bar}>
       <div className="topbar-brand">
         <span className="topbar-mark" aria-hidden="true">{ICONS.network}</span>
@@ -115,11 +128,18 @@ export function WorkspaceMenu({ controller, actions }: {
             <span className="topbar-switch-state">{state.tutorial ? "On" : "Off"}</span>
             <span className="topbar-track" data-on={state.tutorial} aria-hidden="true" />
           </button>
+          <button className="topbar-item" onClick={() => choose("help", tour.replay)}>
+            {ICONS.network}Workspace tour
+          </button>
         </>)}
       </nav>
       <p className="topbar-status">
         {count(devices, "device")} · {count(links, "link")}{state.busy ? " · Updating network…" : ""}
       </p>
+      <button className="quick-ping" disabled={state.busy || !state.runtimeReady}
+        onClick={actions.openPing}>{ICONS.send}Ping</button>
     </header>
+    {tour.panel}
+    </>
   );
 }
