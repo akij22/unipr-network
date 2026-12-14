@@ -105,7 +105,7 @@ test("dragging a cable dot draws a persisted link shown on both inspectors", asy
     return { distance: Math.hypot(start.x - handle.x - handle.width / 2, start.y - handle.y - handle.height / 2), radius };
   });
   expect(attachment.distance).toBeLessThanOrEqual(attachment.radius + 3);
-  await expect(page.getByRole('button', { name: 'Toggle device dock', exact: true })).toBeEnabled();
+  await expect(page.locator(".device-rail")).toHaveAttribute("aria-busy", "false");
   await page.screenshot({ path: `.hallmark/connections-${testInfo.project.name}.png` });
   await selectDevice(page, "Host 1");
   await expect(

@@ -30,9 +30,7 @@ test("opens the PC terminal only from the bottom bar and closes it from its tab"
   await expect(close).toBeFocused();
   const panel = (await terminals.boundingBox())!;
   const canvas = (await page.locator(".flow-surface").boundingBox())!;
-  const dock = (await page.locator(".device-dock-pill").boundingBox())!;
   expect(Math.abs(panel.y - canvas.y - canvas.height)).toBeLessThanOrEqual(1);
-  expect(dock.y + dock.height).toBeLessThan(panel.y);
   if (!isMobile) {
     const inspector = (await page.locator(".inspection-overlay").boundingBox())!;
     expect(panel.x + panel.width).toBe(inspector.x);
@@ -61,8 +59,6 @@ test("opens the PC terminal only from the bottom bar and closes it from its tab"
   await expect(firstLog).toContainText("Show available commands");
   const fullPanel = (await terminals.boundingBox())!;
   expect(fullPanel.width).toBe(page.viewportSize()!.width);
-  const centeredDock = (await page.locator(".device-dock-pill").boundingBox())!;
-  expect(centeredDock.x + centeredDock.width / 2).toBeCloseTo(fullPanel.width / 2, 0);
   await expect(pc).toBeFocused();
   await pc.press("Enter");
   if (!isMobile) {

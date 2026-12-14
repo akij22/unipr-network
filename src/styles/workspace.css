@@ -14,8 +14,6 @@ html, body, #root {
   --playback-height: 52px;
   --chrome-height: calc(var(--topbar-height) + var(--playback-height) + env(safe-area-inset-top));
   --overlay-top: calc(var(--chrome-height) + var(--overlay-gap));
-  --dock-height: 58px;
-  --dock-clearance: calc(var(--dock-height) + var(--overlay-gap) * 2 + env(safe-area-inset-bottom));
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -233,7 +231,7 @@ html, body, #root {
   z-index: 4;
   top: var(--overlay-top);
   right: var(--overlay-gap);
-  bottom: var(--dock-clearance);
+  bottom: var(--bottom-clearance);
   width: min(380px, calc(100% - 2 * var(--overlay-gap)));
   display: flex;
   flex-direction: column;
@@ -277,7 +275,7 @@ html, body, #root {
 .canvas-app .event-summary .protocol-chip { min-height: 44px; }
 .network-tools {
   position: absolute;
-  bottom: var(--dock-clearance);
+  bottom: var(--bottom-clearance);
   left: var(--overlay-gap);
   width: min(500px, calc(100% - 2 * var(--overlay-gap)));
   max-height: 24dvh;
@@ -295,7 +293,7 @@ html, body, #root {
   top: var(--overlay-top);
   left: var(--overlay-gap);
   width: min(600px, calc(100% - 2 * var(--overlay-gap)));
-  max-height: calc(100dvh - var(--overlay-top) - var(--dock-clearance));
+  max-height: calc(100dvh - var(--overlay-top) - var(--bottom-clearance));
   overflow: auto;
   margin: 0;
 }
@@ -303,117 +301,6 @@ html, body, #root {
 .canvas-app .ping-form { grid-template-columns: minmax(0, 1fr); }
 .canvas-app .ping-form .ping-arrow { display: none; }
 
-/* Device dock: a compact glass pill centred on the bottom edge. Its '+' trigger
- * expands outward from the centre into the device icons. */
-.device-dock {
-  position: absolute;
-  z-index: 25;
-  bottom: calc(var(--overlay-gap) + env(safe-area-inset-bottom));
-  left: 50%;
-  transform: translateX(-50%);
-  display: grid;
-  justify-items: center;
-  width: max-content;
-  max-width: calc(100% - 2 * var(--overlay-gap));
-}
-.device-dock-caption {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100vw - 2 * var(--overlay-gap));
-  margin: 0;
-  padding: 6px 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius-control);
-  background: var(--color-glass);
-  color: var(--color-muted);
-  font-size: 12px;
-  line-height: 1.4;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity var(--dur-short) var(--ease-out), visibility 0s linear var(--dur-short);
-  pointer-events: none;
-}
-.device-dock[data-open="true"] .device-dock-caption {
-  opacity: 1;
-  visibility: visible;
-  transition-delay: 0s;
-}
-.device-dock-pill {
-  display: flex;
-  align-items: center;
-  gap: 0;
-  padding: 6px;
-  border: 1px solid var(--color-rule);
-  border-radius: 999px;
-  background: var(--color-glass);
-  backdrop-filter: blur(10px);
-  box-shadow: 0 12px 32px var(--color-backdrop);
-}
-.device-dock[data-open="true"] .device-dock-pill { gap: 4px; }
-.device-dock-toggle {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-color: var(--color-primary);
-  border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-.device-dock-toggle:hover { border-color: var(--color-primary); background: var(--color-primary); filter: brightness(1.12); }
-.device-dock-toggle svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  transition: transform var(--dur-medium) var(--ease-out);
-}
-.device-dock-toggle[aria-expanded="true"] svg { transform: rotate(45deg); }
-.device-dock-choices {
-  display: flex;
-  gap: 2px;
-  max-width: 0;
-  overflow: hidden;
-  visibility: hidden;
-  transition: max-width var(--dur-medium) var(--ease-out);
-}
-.device-dock[data-open="true"] .device-dock-choices {
-  max-width: 240px;
-  visibility: visible;
-  transition-delay: 0s;
-}
-.device-dock-choice {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  min-height: 44px;
-  padding: 0;
-  border-color: transparent;
-  border-radius: 50%;
-  background: transparent;
-}
-.device-dock-choice:hover { border-color: transparent; background: var(--color-raised); }
-.device-dock-choice:focus-visible { outline-offset: -2px; }
-.device-dock-choice:disabled { opacity: 0.45; }
-.device-dock-icon { width: 30px; height: 30px; object-fit: contain; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) {
-  .device-dock-caption,
-  .device-dock-choices,
-  .device-dock-toggle svg { transition: none; }
-}
 .canvas-app > .alert, .canvas-app > .notice {
   position: absolute;
   z-index: 30;
@@ -467,3 +354,104 @@ html, body, #root {
   .canvas-app .event-summary { width: 32%; max-height: 116px; }
   .inspection-overlay { top: var(--overlay-top); max-height: none; width: 42%; }
 }
+
+/* Keep placement and packet tools within reach without opening a menu. */
+.canvas-app { --topbar-height: 52px; }
+.top-chrome { background: var(--color-panel); border-color: var(--color-rule-strong); }
+.topbar { padding-inline: var(--overlay-gap); }
+.topbar-mark { background: var(--color-primary); color: var(--color-paper); padding: 5px; border-radius: var(--radius-panel); }
+.topbar-brand { border-color: var(--color-rule-strong); }
+.topbar-trigger { min-height: 44px; }
+.topbar-popover, .canvas-app .ping-composer, .canvas-app .connection-guide,
+.canvas-app .event-summary, .canvas-app .packet-inspector, .canvas-app .protocol-dialog {
+  border: 1px solid var(--color-rule-strong);
+  border-radius: 12px;
+  box-shadow: 0 10px 32px rgb(0 0 0 / 28%);
+  background: var(--color-panel);
+}
+.canvas-app .ping-composer, .canvas-app .connection-guide { width: min(390px, calc(100% - 2 * var(--overlay-gap))); }
+.quick-ping, .device-rail, .catalog-close { display: none; }
+@media (max-width: 59.99rem), (max-height: 500px) {
+  .device-rail[data-open="true"] {
+    position: absolute;
+    z-index: 27;
+    top: var(--overlay-top);
+    left: var(--overlay-gap);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    width: min(320px, calc(100% - 2 * var(--overlay-gap)));
+    max-height: calc(100dvh - var(--overlay-top) - var(--terminal-status-height));
+    overflow: auto;
+    padding: 6px;
+    background: var(--color-panel);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 12px;
+  }
+  .device-rail button { display: grid; place-items: center; padding: 6px; font-size: 12px; }
+  .device-rail img { width: 40px; height: 36px; object-fit: contain; }
+}
+@media (min-width: 60rem) and (min-height: 501px) {
+  .quick-ping {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 12px;
+    min-height: 36px;
+    padding: 6px 16px;
+    border-radius: 8px;
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-weight: 700;
+  }
+  .quick-ping svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+  .device-rail {
+    display: grid;
+    position: absolute;
+    top: var(--overlay-top);
+    left: var(--overlay-gap);
+    z-index: 3;
+    max-height: calc(100dvh - var(--overlay-top) - var(--terminal-height) - var(--overlay-gap));
+    overflow: auto;
+    padding: 4px;
+    background: var(--color-panel);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 12px;
+  }
+  .device-rail button:not(.catalog-close) {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    width: 70px;
+    padding: 8px 0;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: var(--color-body);
+    font-size: 12px;
+  }
+  .device-rail button:focus-visible { outline-offset: -2px; }
+  .device-rail button:hover, .device-rail button:focus-visible { background: var(--color-raised); color: var(--color-primary); }
+  .device-rail img { width: 40px; height: 36px; object-fit: contain; }
+  .canvas-app :is(.connection-guide, .ping-composer, .event-summary) { left: calc(96px + var(--overlay-gap)); }
+}
+@media (max-width: 30rem) {
+  .topbar { padding-inline: 5px; }
+  .topbar-brand { padding-inline-end: 4px; }
+  .topbar-trigger { padding-inline: 6px; }
+}
+
+.canvas-app .simulation-dock {
+  background: var(--color-field);
+  border-top: 1px solid var(--color-rule-strong);
+}
+.canvas-app .timeline label { font-size: 12px; }
+.canvas-app .ping-composer summary { font-size: 16px; font-weight: 600; }
+.canvas-app .ping-form { margin: 12px 0 0; gap: 12px; }
+.canvas-app .ping-form :is(select, input), .save-dialog input {
+  border-radius: 6px;
+  background: var(--color-field);
+  border-color: var(--color-rule-strong);
+}
+.saved-list button { border-radius: 8px; padding: 12px 16px; }
+.saved-list button span { font-size: 12px; }

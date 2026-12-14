@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useWorkspaceActions, type WorkspaceActions } from "./use-workspace-actions";
 import { WorkspaceMenu } from "./WorkspaceMenu";
 import type { AppController } from "./types";
@@ -22,17 +22,13 @@ function restoreFocus(target: () => HTMLElement | null | undefined) {
   requestAnimationFrame(() => {
     // Preserve focus already moved to playback or another surviving control.
     if (document.activeElement !== document.body &&
-      !document.activeElement?.closest(".device-dock, .ping-composer")) return;
+      !document.activeElement?.closest(".device-rail, .ping-composer")) return;
     target()?.focus({ preventScroll: true });
   });
 }
 
 function restoreMenuFocus(menu: "topology" | "simulation") {
   restoreFocus(() => document.querySelector<HTMLElement>(`[data-menu="${menu}"]`));
-}
-
-function restoreDockFocus() {
-  restoreFocus(() => document.querySelector<HTMLElement>(".device-dock-toggle"));
 }
 
 export function App({ controller, renderActions }: {
@@ -58,21 +54,9 @@ export function App({ controller, renderActions }: {
       setTerminal((previous) => ({ ...previous, hostId: null }));
     }
   }, [currentTerminal, terminal.hostId, terminalHostId]);
-  const catalogFromDock = useRef(false);
-  useEffect(() => {
-    if (!catalog) catalogFromDock.current = false;
-  }, [catalog]);
-  const toggleDock = () => {
-    const closing = catalog;
-    catalogFromDock.current = !closing;
-    actions.toggleCatalog();
-    if (closing) restoreDockFocus();
-  };
   const closeCatalog = () => {
-    const fromDock = catalogFromDock.current;
     setCatalog(false);
-    if (fromDock) restoreDockFocus();
-    else restoreMenuFocus("topology");
+    restoreMenuFocus("topology");
   };
   const packetActive = state.projection.operationId !== null,
     deviceActive = state.selection?.kind === "device";
@@ -174,7 +158,6 @@ export function App({ controller, renderActions }: {
           <DeviceCatalog
             controller={controller}
             open={catalog}
-            onToggle={toggleDock}
             onClose={closeCatalog}
           />
           <ConnectionBuilder controller={controller} />

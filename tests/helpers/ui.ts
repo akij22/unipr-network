@@ -29,13 +29,13 @@ export async function menuAction(page: Page, name: string) {
 export async function addDevice(page: Page, kind: string) {
   await menuAction(page, "Add device");
   await page.getByRole("button", { name: `Add ${kind}`, exact: true }).click();
-  await expect(page.getByRole("button", { name: "Toggle device dock", exact: true })).toBeEnabled();
+  await expect(page.locator(".device-rail")).toHaveAttribute("aria-busy", "false");
 }
 /** Use the canvas keyboard alternative so floating inspectors and offscreen
  * nodes do not require pointer gestures in network-configuration fixtures. */
 export async function selectDevice(page: Page, name: string) {
   // Wait for the current configuration to reach the worker before editing.
-  await expect(page.getByRole("button", { name: "Toggle device dock", exact: true })).toBeEnabled();
+  await expect(page.locator(".device-rail")).toHaveAttribute("aria-busy", "false");
   const node = page.getByRole("group", { name, exact: true });
   await node.focus();
   if (await node.locator("[data-device-node]").getAttribute("data-selected") !== "true") {

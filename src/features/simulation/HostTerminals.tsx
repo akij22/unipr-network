@@ -200,6 +200,7 @@ export function HostTerminals({ controller, hostId, expanded, onExpandedChange }
         </div>
       </section>
       <div className="terminal-status">
+        <span>{hostName ? hostName : "No host selected"}</span>
         <button
           ref={launcher}
           type="button"
@@ -212,7 +213,7 @@ export function HostTerminals({ controller, hostId, expanded, onExpandedChange }
             else onExpandedChange(true);
           }}
         >
-          <TerminalIcon />
+          <TerminalIcon /> Terminal
         </button>
       </div>
     </>
