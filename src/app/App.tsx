@@ -31,6 +31,10 @@ function restoreMenuFocus(menu: "topology" | "simulation") {
   restoreFocus(() => document.querySelector<HTMLElement>(`[data-menu="${menu}"]`));
 }
 
+function restoreSimulationTriggerFocus() {
+  restoreFocus(() => document.querySelector<HTMLElement>('[data-simulation-trigger="topbar"]'));
+}
+
 export function App({ controller, renderActions }: {
   controller: AppController;
   renderActions?: (actions: WorkspaceActions) => ReactNode;
@@ -86,7 +90,7 @@ export function App({ controller, renderActions }: {
       )
         return;
       const snapshot = controller.getSnapshot();
-      if (save || networks) return;
+      if (save || networks || ping) return;
       // Reserve these keys on the canvas even without a selection: WebKit
       // otherwise treats Backspace as browser history navigation.
       event.preventDefault();
@@ -100,7 +104,7 @@ export function App({ controller, renderActions }: {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [controller, save, networks]);
+  }, [controller, save, networks, ping]);
   return (
     <div
       className="app canvas-app"
@@ -113,7 +117,7 @@ export function App({ controller, renderActions }: {
           retained simulation history shows it; topology editing does not. */}
         {packetActive && <SimulationControls controller={controller} />}
       </div>
-      {state.issue && !save && !networks && (
+      {state.issue && !save && !networks && !ping && (
         <div role="alert" className="alert">
           <div>
             <strong>
@@ -132,7 +136,7 @@ export function App({ controller, renderActions }: {
           </button>
         </div>
       )}
-      {state.notice && !save && !networks && (
+      {state.notice && !save && !networks && !ping && (
         <div role="status" className="notice">
           {state.notice}
         </div>
@@ -151,9 +155,11 @@ export function App({ controller, renderActions }: {
         className={`workspace${state.selection ? " has-selection" : ""}`}
       >
         <div className="lab">
-          {ping && <PingComposer controller={controller} initiallyOpen onClose={() => {
+          {ping && <PingComposer controller={controller} initiallyOpen onClose={(submitted) => {
             actions.setPing(false);
-            restoreMenuFocus("simulation");
+            if (submitted) return;
+            if (actions.pingSource === "topbar") restoreSimulationTriggerFocus();
+            else restoreMenuFocus("simulation");
           }} />}
           <DeviceCatalog
             controller={controller}

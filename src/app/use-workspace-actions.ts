@@ -1,14 +1,23 @@
 import { useState } from "react";
 import type { AppController } from "./types";
 
+type PingTriggerSource = "menu" | "topbar";
+
 /** Shared state/actions for the top menus and custom App.renderActions entry points. */
 export function useWorkspaceActions(controller: AppController) {
   const [catalog, setCatalog] = useState(false);
   const [save, setSave] = useState(false);
   const [networks, setNetworks] = useState(false);
   const [ping, setPing] = useState(false);
+  const [pingSource, setPingSource] = useState<PingTriggerSource>("menu");
+  const openPing = (source: PingTriggerSource = "menu") => {
+    setCatalog(false);
+    void controller.dispatch({ type: "connection.cancel" });
+    setPingSource(source);
+    setPing(true);
+  };
   return {
-    catalog, save, networks, ping, setCatalog, setSave, setNetworks, setPing,
+    catalog, save, networks, ping, pingSource, setCatalog, setSave, setNetworks, setPing,
     openCatalog: () => {
       setPing(false);
       void controller.dispatch({ type: "connection.cancel" });
@@ -19,10 +28,13 @@ export function useWorkspaceActions(controller: AppController) {
       setPing(false);
       return controller.dispatch({ type: "connection.start" });
     },
-    openPing: () => {
-      setCatalog(false);
-      void controller.dispatch({ type: "connection.cancel" });
-      setPing(true);
+    openPing,
+    togglePingFromTopbar: () => {
+      if (ping) {
+        setPing(false);
+        return;
+      }
+      openPing("topbar");
     },
     openSave: () => {
       setCatalog(false);

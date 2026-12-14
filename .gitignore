@@ -8,4 +8,15 @@ test-results/
 .worktrees/
 .hallmark/
 .taste-skill/
-docs/
+# Keep local plans and generated measurements out of version control.
+/docs/*
+!/docs/orchestration.md
+!/docs/agent-personas.md
+!/docs/delegation-protocol.md
+!/docs/verification/
+/docs/verification/*
+!/docs/verification/acceptance.md
+!/docs/verification/device-matrix.md
+!/docs/verification/performance.md
+!/docs/verification/drag-connections.md
+!/docs/verification/india-theme.md

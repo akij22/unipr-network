@@ -11,6 +11,7 @@ const icon = (path: string) => (
 const ICONS = {
   add: icon("M12 5v14M5 12h14"),
   connect: icon("M4 12h5M15 12h5M9 8h6v8H9z"),
+  play: icon("M7 5.5l11 6.5-11 6.5z"),
   send: icon("M4 12h12M12 6l6 6-6 6"),
   save: icon("M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"),
   library: icon("M4 6h16M4 12h16M4 18h10"),
@@ -133,11 +134,28 @@ export function WorkspaceMenu({ controller, actions }: {
           </button>
         </>)}
       </nav>
-      <p className="topbar-status">
-        {count(devices, "device")} · {count(links, "link")}{state.busy ? " · Updating network…" : ""}
-      </p>
-      <button className="quick-ping" disabled={state.busy || !state.runtimeReady}
-        onClick={actions.openPing}>{ICONS.send}Ping</button>
+      <div className="topbar-actions">
+        <button
+          type="button"
+          className="topbar-start"
+          data-simulation-trigger="topbar"
+          aria-expanded={actions.ping}
+          aria-controls={actions.ping ? "ping-composer" : undefined}
+          disabled={state.busy || !state.runtimeReady}
+          onClick={() => {
+            setOpenMenu(null);
+            actions.togglePingFromTopbar();
+          }}
+        >
+          {ICONS.play}
+          <span className="topbar-start-label">
+            Start<span className="topbar-start-extended"> simulation</span>
+          </span>
+        </button>
+        <p className="topbar-status">
+          {count(devices, "device")} · {count(links, "link")}{state.busy ? " · Updating network…" : ""}
+        </p>
+      </div>
     </header>
     {tour.panel}
     </>

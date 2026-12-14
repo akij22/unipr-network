@@ -1,66 +1,67 @@
-# UniPRNetwork — Agent Guide
+# UniPRNetwork — Agent Instructions
 
-## Product direction
+## Project direction
 
-UniPRNetwork is an interactive computer-networking learning lab. Learners build and configure networks on a React Flow topology canvas, run simulations, and inspect packets, device state, and explanations to understand cause and effect. Favor observable, explainable network behavior over visual spectacle or commercial-device emulation.
+UniPRNetwork is a browser-based networking lab. Learners build an Ethernet and IPv4 topology, run a ping or explicitly request DHCP, then inspect packets, device state and explanations at each step. Favor observable cause and effect over visual spectacle or commercial-device emulation.
 
-Keep the simulation independent of its presentation so future protocols, learning tools, and scenarios can extend the same coherent model. This direction guides design decisions; it does not authorize additional features.
+- Read the relevant implementation, tests and references before changing behavior. Treat prototypes, historical plans and unused types as context. Keep features, dependencies and abstractions within the requested scope.
+- Keep simulations inside the browser. A simulated ping or terminal command must never contact a real host or invoke a system command. The lab requires no simulation server or account.
 
-## Change scope and context
+## Web platform
 
-- Before changing a feature, inspect its implementation, tests, and relevant documentation. Treat historical plans and prototypes as context; confirm their assumptions against current requirements and behavior.
-- Keep changes focused on the requested outcome. Internal types and extension points do not imply new product requirements; add UI, dependencies, abstractions, or architectural changes only when the task requires them.
-- When changing modeled network behavior, keep simulation results, educational explanations, and tests consistent. Make intentional changes to existing behavior explicit.
+- Use strict TypeScript, React, Vite and React Flow for the active workspace. Legacy Three.js components remain in the tree. Trace the mounted component before changing the canvas.
+- Inspect [package.json](package.json) before running scripts. Use its pinned Bun version, `bun install --frozen-lockfile` and `bun run <script>`. Keep `bun.lock` as the sole lockfile. Keep Node available for Vite, Vitest and Playwright.
+- Support desktop and smartphone browsers. Check secure-context requirements, storage availability and input methods on the affected browsers. A responsive viewport alone cannot establish phone support.
 
-## Architecture and Correctness
+## Where to look
 
-- Preserve the separation between the React presentation layer, the network simulation engine, and local persistence.
-- Keep network models, validation, and protocol rules independent of React, Three.js, and the DOM.
-- Execute simulation logic independently of rendering and animation timing.
-- Keep simulation state deterministic and support reproducible navigation through historical events.
+| When changing | Read first |
+| --- | --- |
+| Product scope, supported protocols or simplifications | [Lab guide and modeling boundaries](README.md), [simulation tests](src/simulation/) |
+| Addressing, topology or configuration validation | [Domain](src/domain/), [domain compiler boundary](tsconfig.domain.json) |
+| Protocol execution, time or state deltas | [Engine](src/simulation/engine.ts), [scheduler](src/simulation/scheduler.ts), [state](src/simulation/state.ts) |
+| Worker messages, cancellation or navigation | [Client](src/runtime/client.ts), [messages](src/runtime/messages.ts), [session](src/runtime/session.ts), [history](src/runtime/history.ts) |
+| Saving, reopening or journal cleanup | [Documents](src/storage/documents.ts), [decoder](src/storage/decode.ts), [journal](src/storage/journal.ts) |
+| Workspace, canvas, gestures or theme | [App](src/app/App.tsx), [NetworkFlow](src/features/scene/flow/NetworkFlow.tsx), [connections](docs/verification/drag-connections.md), [theme](docs/verification/india-theme.md) |
+| Playback, packet inspection, tutorials or copy | [Simulation UI](src/features/simulation/), [learning UI](src/features/learning/), [content](src/content/) |
+| Checks, browser support or scale | [Testing](testing.md), [acceptance](docs/verification/acceptance.md), [device matrix](docs/verification/device-matrix.md), [performance](docs/verification/performance.md) |
 
-- Keep `src/domain/` and `src/simulation/` independent of React, Three.js, and the DOM. They own serializable network models, validation, and protocol rules. Use typed discriminated unions for packets, events, and errors; validate persisted data at runtime.
-- Let `src/runtime/` own worker communication and reversible history. The worker is the sole writer of simulation state. Use deterministic virtual time and bounded work batches; reject stale responses using configuration revision, operation ID, and request ID.
-- Keep `src/app/` and `src/features/` responsible for interaction and presentation. Scene, tables, packet inspection, and explanations must all use the same observed historical projection. Rendering and animation speed must never determine protocol outcomes.
-- Generate events progressively. Previous/seek restores complete state without rerunning protocols; starting an operation requires the latest generated state. Preserve the distinction between cancellation, network reset, applied configuration changes, and visual edits defined in the specification.
-- Keep named configurations separate from temporary history and learned state in `src/storage/`. Reopening starts a clean simulation. Handle storage failure without silently losing or overwriting configuration.
-- Explain modeled network failures through simulation events. Keep invalid input, unsupported model behavior, and resource failures distinct; never fabricate success or silently repair the learner's network. Simulated packets stay inside the browser; the current architecture requires no simulation backend, account, or real Internet traffic.
+## Non-negotiables
 
-## Frontend and learning experience
+- Keep domain models and protocol rules serializable and independent of React, Three.js and the DOM. Use typed discriminated unions for packets, events and errors. Keep runtime validation at trust boundaries.
+- The worker is the sole writer of live simulation state. Generate events progressively in bounded batches using deterministic virtual time. Rendering, animation speed and background tab throttling must never decide protocol outcomes.
+- Match worker responses by request ID, configuration revision and operation ID. Reject stale results after asynchronous work. Keep worker communication and reversible history in `src/runtime/`.
+- Previous and seek restore complete state without rerunning protocols. The canvas, tables, packet details, terminal observations and explanations must agree at the observed step. Start new operations only at the latest generated state.
+- Preserve the following state transitions. Test both what changes and what survives.
 
-- Use `hallmark` and UI/UX Pro Max (`ux-ui-pro-max`) for frontend and UI design. Locate and read their skill instructions before design work; the implementation plan records the UI/UX Pro Max reference location and upstream fallback. Preserve the dark lab direction and React Flow canvas: dragging empty space pans, while dragging a device changes its layout without resetting simulation history.
-- Write all application text, tutorials, errors, and educational content in English. Explain what happened and why, using only protocols actually involved; make modeling simplifications explicit.
-- Support the core workflow on desktop and smartphone, with keyboard and touch alternatives to hover, precise dragging, and multi-touch gestures. Keep simulation controls reachable alongside a useful network view.
-- Avoid fixed device-count limits. Base performance decisions on measurements; visual quality reductions must preserve simulation results. Report emulation and physical-device verification separately.
-- Handle all application errors through consistent, user-friendly UI feedback. Never expose raw exceptions, stack traces, cryptic error codes, or generic error messages to users.
-- Error messages must clearly explain what went wrong, why it happened when known, and what the user can do to resolve or recover from it.
-- Use appropriate UI components (inline validation, contextual alerts, dialogs, or notifications) based on the error's severity and context. Avoid unnecessary or intrusive error popups.
-- Distinguish application failures from network simulation failures. Explain simulated networking errors in educational terms, preserving their underlying cause and the relevant network concepts.
-- Never silently swallow errors or fabricate successful outcomes. Preserve technical details for debugging without exposing them in the user-facing interface.
+| Action | Required result |
+| --- | --- |
+| Cancel an active operation | Restore its starting state, including earlier learned entries. |
+| Reset network | Clear trace and learned state while keeping the configured topology. |
+| Apply a network change, including cabling | Clear trace and learned state, retain the canvas view. Invalid edits leave the last valid network active. |
+| Move or rename a device, pan or zoom | Preserve simulation state and history. |
+| Open a saved network | Restore configuration and layout with a clean simulation. Restore the saved viewport or fit older documents. |
 
+## Storage and privacy
 
-## Tooling and Verification
+- Keep versioned named documents separate from temporary IndexedDB journals. Validate persisted values at runtime. Never silently overwrite a save, treat corruption as an empty network or claim success before a write completes.
+- Respect Web Locks during cleanup. Never delete another tab's active history. Browser data is local to the origin and profile. Do not promise synchronization or recovery after site data is cleared.
+- Use synthetic networks in tests and shared evidence. Keep user topology, terminal input and saved documents out of generic diagnostics.
 
-- Use the package manager and development tools configured in the repository.
-- Inspect `package.json` before running build, lint, typecheck, or test commands.
-- Run the relevant verification commands after code changes.
-- Never invent commands or assume unavailable scripts exist.
-- Report failed or unavailable checks explicitly.
-- Do not consider prototype validation sufficient evidence of production correctness.
+## UI and learning experience
 
-Use the Bun version pinned by `packageManager` in `package.json` for dependencies and scripts, with `bun.lock` as the sole lockfile. Use `bun install --frozen-lockfile` for reproducible installs and `bun run <script>` for the configured scripts. Run the existing Vitest suite with `bun run test`. Keep Node available for Vite, Vitest and Playwright; their runtime remains Node. Read package.json for current scripts. Verification evidence and outstanding hardware/browser coverage live in docs/verification/device-matrix.md and docs/verification/performance.md. Run Playwright invocations sequentially: concurrent runs clean the same test-results directory. Prototype QA does not establish production correctness.
+- Before frontend or UI design work, locate and read the installed `hallmark` skill and the repository's [UI/UX Pro Max](.opencode/skills/ui-ux-pro-max/SKILL.md) skill. Preserve the dark lab, shared tokens and React Flow interaction model.
+- Dragging empty space pans. Dragging a device moves it. Preserve keyboard, touch and single-pointer alternatives to hover, precision dragging and multi-touch. Keep controls reachable beside a useful network view. Protect field editing and dialogs from canvas shortcuts.
+- Write interface text, errors, tutorials and explanations in English. Explain the protocols actually involved, their decisions and any modeling simplifications. Pair status colors with text or another accessible cue.
+- Show modeled failures through simulation events. Keep invalid input, unsupported behavior and resource failures distinct. Explain what failed, why when known, what remains intact and how to recover. Use inline feedback or contextual alerts where possible. Keep technical details available for debugging without exposing exceptions, stacks or cryptic codes.
+- Base performance decisions on measurements. Avoid fixed device-count limits. Preserve protocol results and inspection when reducing visual detail.
 
+## Before finishing
 
-## T3 Code orchestration
+- Follow [testing.md](testing.md) for change-scoped checks. Run Vitest with `bun run test`. Run Playwright invocations sequentially because they clean the same output directory. Report failures, warnings, skipped checks and physical-device gaps separately.
+- For modeled behavior changes, align results, explanations and regression tests. Describe intentional differences. Update affected specifications or verification notes with significant changes. Reserve this guide for durable boundaries and verified workflows.
 
-Sol (`gpt-6.1-sol`) through the Codex provider and Codex subscription is the main coordinator: split tasks, delegate, integrate results, and verify the final changes.
+## Agent orchestration
 
-- Backend tasks: delegate to Codex Sol (`gpt-6.1-sol`) with `target.options.reasoningEffort: "medium"`; use the Codex subscription, rather than OpenCode, for these tasks.
-- Always delegate frontend tasks, including UI fixes, redesigns, and new pages and/or elements, to Antigravity 4 Neon with thinking effort set to Medium. Use the provider, model ID, and option returned by `orchestrator_capabilities`.
-
-Use T3 Code's native `delegate_task`. Before the first delegation, call `orchestrator_capabilities` to resolve the requested models to exact provider/model IDs and supported options. If unavailable, report the blocker instead of substituting a model. Give each child a self-contained brief, owned files, acceptance criteria, and required checks. Parallelize independent tasks using separate worktrees for concurrent edits; sequence dependent work. Children perform their assigned work without further delegation. Sol reviews the results and runs checks appropriate to the changed code before reporting completion.
-
-
-## Keep guidance current
-
-When architecture or significant behavior changes, update the relevant specification, plan, or verification document in the same change. Update this guide when durable boundaries or verified workflows change. Keep detailed contracts, feature inventories, and task progress in their dedicated documents.
+- Choose an execution pattern from the [workflow catalog](docs/orchestration.md). Workflow names describe tasks unless the environment provides a command definition.
+- Before delegation read the [persona and model settings](docs/agent-personas.md) and [delegation protocol](docs/delegation-protocol.md). Preserve the user's provider and effort choices. Sol owns coordination, integration and final verification.

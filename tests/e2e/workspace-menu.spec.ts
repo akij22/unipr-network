@@ -124,5 +124,74 @@ test("keeps the top menus inside a 320px screen", async ({ page }) => {
     expect(panel!.x + panel!.width).toBeLessThanOrEqual(320);
     await trigger.click();
   }
+  const startSim = page.getByRole("button", { name: "Start simulation", exact: true });
+  const startBox = await startSim.boundingBox();
+  expect(startBox).not.toBeNull();
+  expect(startBox!.x).toBeGreaterThanOrEqual(0);
+  expect(startBox!.x + startBox!.width).toBeLessThanOrEqual(320);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("starts simulation from the top-bar button, lights up simulation mode, and restores focus on dismiss", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator('[data-scene-ready="true"]')).toBeVisible();
+  const startSim = page.getByRole("button", { name: "Start simulation", exact: true });
+  await expect(startSim).toBeVisible();
+  await expect(page.locator('[data-simulation-visible="false"]')).toBeAttached();
+  await expect(page.getByText("Simulation mode", { exact: true })).toHaveCount(0);
+
+  // Opening and dismissing via Escape restores focus to the top-bar trigger without entering simulation mode.
+  await startSim.click();
+  await expect(startSim).toHaveAttribute("aria-expanded", "true");
+  const modal = page.getByRole("dialog", { name: "Start simulation", exact: true });
+  await expect(modal).toBeVisible();
+  const viewport = page.viewportSize()!;
+  await expect.poll(async () => {
+    const box = await modal.boundingBox();
+    if (!box) return Number.POSITIVE_INFINITY;
+    return Math.max(
+      Math.abs(box.x + box.width / 2 - viewport.width / 2),
+      Math.abs(box.y + box.height / 2 - viewport.height / 2),
+    );
+  }).toBeLessThanOrEqual(4);
+  await expect(page.getByRole("button", { name: "Close packet composer" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".ping-composer")).toHaveCount(0);
+  await expect(startSim).toBeFocused();
+  await expect(page.locator('[data-simulation-visible="false"]')).toBeAttached();
+
+  // Add and configure a host, then start a ping through the direct top-bar button.
+  await openTopMenu(page, "Topology");
+  await page.getByRole("button", { name: "Add device", exact: true }).click();
+  await page.getByRole("button", { name: "Add host", exact: true }).click();
+  await selectDevice(page, "Host 1");
+  await page.getByLabel("IPv4 address", { exact: true }).fill("10.0.0.1");
+  await expect(page.locator('.apply-status[data-state="clean"]')).toBeVisible();
+
+  await startSim.click();
+  await expect(page.getByLabel("Source host", { exact: true })).toBeFocused();
+  await page.getByLabel("Destination IPv4", { exact: true }).fill("10.0.0.2");
+  await page.getByRole("button", { name: "Start ping", exact: true }).click();
+
+  await expect(page.locator(".ping-composer")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Next step", exact: true })).toBeFocused();
+  await expect(page.locator('[data-simulation-visible="true"]')).toBeAttached();
+  await expect(page.getByText("Simulation mode", { exact: true })).toBeVisible();
+  const slider = page.getByRole("slider", { name: "Known events" });
+  await expect(slider).toHaveValue("0");
+  expect(Number(await slider.getAttribute("max"))).toBeGreaterThan(1);
+  await page.getByRole("button", { name: "Next step", exact: true }).click();
+  await expect(slider).toHaveValue("1");
+  expect(Number(await slider.getAttribute("max"))).toBeGreaterThan(1);
+  expect(
+    await page.locator(".flow-surface").evaluate((el) => getComputedStyle(el).backgroundImage),
+  ).not.toBe("none");
+
+  // Resetting the network returns to editing mode.
+  await page.getByRole("button", { name: "Reset network state", exact: true }).click();
+  await expect(page.locator('[data-simulation-visible="false"]')).toBeAttached();
+  await expect(page.getByText("Simulation mode", { exact: true })).toHaveCount(0);
+  expect(
+    await page.locator(".flow-surface").evaluate((el) => getComputedStyle(el).backgroundImage),
+  ).toBe("none");
 });

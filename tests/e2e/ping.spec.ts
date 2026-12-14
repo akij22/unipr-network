@@ -39,10 +39,15 @@ test("runs a routed ping through the real worker and replays history", async ({
   await expect(
     page.getByRole("button", { name: "Start ping", exact: true }),
   ).toBeDisabled();
-  await page.getByRole("button", { name: "Next step", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Jump to latest step", exact: true })
+    .click();
   await expect(
     page.getByRole("button", { name: "Start ping", exact: true }),
   ).toBeEnabled();
+  await page
+    .getByRole("button", { name: "Close packet composer", exact: true })
+    .click();
   await page
     .getByRole("button", { name: "Reset network state", exact: true })
     .click();
