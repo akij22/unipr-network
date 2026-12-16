@@ -265,171 +265,193 @@ function DeviceForm({
                   {peer ? `Connected to ${state.document.layout[peer.deviceId]?.name ?? peer.deviceId} · ${peer.portId}` : "Available"}
                 </span>
               </summary>
-            {draft.kind === "host" && <>
-              <p className="assignment-label">IPv4 assignment</p>
-                <div className="segmented">
-                  <button
-                    aria-pressed={draft.addressing.mode === "manual"}
-                    onClick={() =>
-                      update({
-                        ...draft,
-                        addressing: { mode: "manual", gateway: null },
-                      })
-                    }
-                  >
-                    Manual
-                  </button>
-                  <button
-                    aria-pressed={draft.addressing.mode === "dhcp"}
-                    onClick={() =>
-                      update({
-                        ...draft,
-                        ports: draft.ports.map((p) => ({ ...p, address: null })),
-                        addressing: { mode: "dhcp" },
-                      })
-                    }
-                  >
-                    Automatic (DHCP)
-                  </button>
+            {draft.kind === "host" && (
+              <div className="prop-row">
+                <span className="prop-key assignment-label">Mode</span>
+                <div className="prop-val">
+                  <div className="segmented">
+                    <button
+                      aria-pressed={draft.addressing.mode === "manual"}
+                      onClick={() =>
+                        update({
+                          ...draft,
+                          addressing: { mode: "manual", gateway: null },
+                        })
+                      }
+                    >
+                      Manual
+                    </button>
+                    <button
+                      aria-pressed={draft.addressing.mode === "dhcp"}
+                      onClick={() =>
+                        update({
+                          ...draft,
+                          ports: draft.ports.map((p) => ({ ...p, address: null })),
+                          addressing: { mode: "dhcp" },
+                        })
+                      }
+                    >
+                      Automatic (DHCP)
+                    </button>
+                  </div>
                 </div>
-            </>}
+              </div>
+            )}
             {(draft.kind === "router" ||
               (draft.kind === "host" &&
                 draft.addressing.mode === "manual")) && (
-              <div className="address-row">
-                <label>
-                  {draft.kind === "host"
-                    ? "IPv4 address"
-                    : `IPv4 address ${port.id}`}
-                  <input
-                    autoComplete="off"
-                    inputMode="decimal"
-                    spellCheck={false}
-                    value={port.address?.ip ?? ""}
-                    placeholder="192.168.1.10"
-                    aria-invalid={ipMessage ? true : undefined}
-                    aria-describedby={ipMessage ? `${uid}-${i}-ip-error` : undefined}
-                    onChange={(e) =>
-                      update({
-                        ...draft,
-                        ports: draft.ports.map((p, j) =>
-                          i === j
-                            ? {
-                                ...p,
-                                address: e.target.value
-                                  ? {
-                                      ip: e.target.value,
-                                      prefix: p.address?.prefix ?? 24,
-                                    }
-                                  : null,
-                              }
-                            : p,
-                        ),
-                      })
-                    }
+              <div className="prop-row address-row">
+                <span className="prop-key">IPv4 / CIDR</span>
+                <div className="prop-val">
+                  <div
+                    className="cidr-group"
+                    data-invalid={ipMessage || prefixMessage ? "true" : undefined}
+                  >
+                    <input
+                      className="cidr-ip"
+                      autoComplete="off"
+                      inputMode="decimal"
+                      spellCheck={false}
+                      aria-label={
+                        draft.kind === "host"
+                          ? "IPv4 address"
+                          : `IPv4 address ${port.id}`
+                      }
+                      value={port.address?.ip ?? ""}
+                      placeholder="192.168.1.10"
+                      aria-invalid={ipMessage ? true : undefined}
+                      aria-describedby={ipMessage ? `${uid}-${i}-ip-error` : undefined}
+                      onChange={(e) =>
+                        update({
+                          ...draft,
+                          ports: draft.ports.map((p, j) =>
+                            i === j
+                              ? {
+                                  ...p,
+                                  address: e.target.value
+                                    ? {
+                                        ip: e.target.value,
+                                        prefix: p.address?.prefix ?? 24,
+                                      }
+                                    : null,
+                                }
+                              : p,
+                          ),
+                        })
+                      }
+                    />
+                    <span className="cidr-slash" aria-hidden="true">/</span>
+                    <input
+                      className="cidr-prefix"
+                      type="number"
+                      min="0"
+                      max="32"
+                      aria-label={`Prefix ${port.id}`}
+                      value={Number.isNaN(port.address?.prefix) ? "" : port.address?.prefix ?? 24}
+                      aria-invalid={prefixMessage ? true : undefined}
+                      aria-describedby={
+                        prefixMessage ? `${uid}-${i}-prefix-error` : undefined
+                      }
+                      onChange={(e) =>
+                        update({
+                          ...draft,
+                          ports: draft.ports.map((p, j) =>
+                            i === j
+                              ? {
+                                  ...p,
+                                  address: {
+                                    ip: p.address?.ip ?? "",
+                                    prefix: e.target.valueAsNumber,
+                                  },
+                                }
+                              : p,
+                          ),
+                        })
+                      }
+                    />
+                  </div>
+                  <FieldError id={`${uid}-${i}-ip-error`} message={ipMessage} />
+                  <FieldError
+                    id={`${uid}-${i}-prefix-error`}
+                    message={prefixMessage}
                   />
-                </label>
-                <label>
-                  Prefix {port.id}
-                  <input
-                    type="number"
-                    min="0"
-                    max="32"
-                    value={Number.isNaN(port.address?.prefix) ? "" : port.address?.prefix ?? 24}
-                    aria-invalid={prefixMessage ? true : undefined}
-                    aria-describedby={
-                      prefixMessage ? `${uid}-${i}-prefix-error` : undefined
-                    }
-                    onChange={(e) =>
-                      update({
-                        ...draft,
-                        ports: draft.ports.map((p, j) =>
-                          i === j
-                            ? {
-                                ...p,
-                                address: {
-                                  ip: p.address?.ip ?? "",
-                                  prefix: e.target.valueAsNumber,
-                                },
-                              }
-                            : p,
-                        ),
-                      })
-                    }
-                  />
-                </label>
+                </div>
               </div>
             )}
           {draft.kind === "host" && draft.addressing.mode === "manual" && (
-            <>
-              <label>
-                Default gateway
-                <input
-                  placeholder="192.168.1.1"
-                  autoComplete="off"
-                  inputMode="decimal"
-                  spellCheck={false}
-                  aria-invalid={gatewayMessage ? true : undefined}
-                  aria-describedby={
-                    gatewayMessage
-                      ? `${uid}-gateway-hint ${uid}-gateway-error`
-                      : `${uid}-gateway-hint`
-                  }
-                  value={draft.addressing.gateway ?? ""}
-                  onChange={(e) =>
-                    update({
-                      ...draft,
-                      addressing: {
-                        mode: "manual",
-                        gateway: e.target.value || null,
-                      },
-                    })
-                  }
-                />
-              </label>
+            <div className="prop-row prop-row-stack">
+              <div className="prop-row-main">
+                <label className="prop-key" htmlFor={`${uid}-gateway`}>
+                  Default gateway
+                </label>
+                <div className="prop-val">
+                  <input
+                    id={`${uid}-gateway`}
+                    placeholder="192.168.1.1"
+                    autoComplete="off"
+                    inputMode="decimal"
+                    spellCheck={false}
+                    aria-invalid={gatewayMessage ? true : undefined}
+                    aria-describedby={
+                      gatewayMessage
+                        ? `${uid}-gateway-hint ${uid}-gateway-error`
+                        : `${uid}-gateway-hint`
+                    }
+                    value={draft.addressing.gateway ?? ""}
+                    onChange={(e) =>
+                      update({
+                        ...draft,
+                        addressing: {
+                          mode: "manual",
+                          gateway: e.target.value || null,
+                        },
+                      })
+                    }
+                  />
+                </div>
+              </div>
               <FieldError id={`${uid}-gateway-error`} message={gatewayMessage} />
               <p id={`${uid}-gateway-hint`} className="field-hint">
                 Used for traffic to other networks. It must be on this host&apos;s link.
               </p>
-            </>
+            </div>
           )}
-            <FieldError id={`${uid}-${i}-ip-error`} message={ipMessage} />
-            <FieldError
-              id={`${uid}-${i}-prefix-error`}
-              message={prefixMessage}
-            />
             {port.mac && (
-              <div className="field-row small">
-                <span>MAC address</span>
-                <code>{port.mac}</code>
+              <div className="prop-row field-row small">
+                <span className="prop-key">MAC</span>
+                <code className="prop-mono">{port.mac}</code>
               </div>
             )}
-            {state.connection && (
-              <button
-                disabled={connected}
-                onClick={() =>
-                  void controller.dispatch({
-                    type: "connection.choosePort",
-                    port: { deviceId: device.id, portId: port.id },
-                  })
-                }
-              >
-                Choose {port.id}
-              </button>
-            )}
-            {device.kind !== "host" && device.kind !== "bridge" && (
-              <button
-                className="text-button"
-                onClick={() =>
-                  void controller.dispatch({
-                    type: "port.remove",
-                    deviceId: device.id,
-                    portId: port.id,
-                  })
-                }
-              >
-                Remove {port.id}
-              </button>
+            {(state.connection || (device.kind !== "host" && device.kind !== "bridge")) && (
+              <div className="prop-actions">
+                {state.connection && (
+                  <button
+                    disabled={connected}
+                    onClick={() =>
+                      void controller.dispatch({
+                        type: "connection.choosePort",
+                        port: { deviceId: device.id, portId: port.id },
+                      })
+                    }
+                  >
+                    Choose {port.id}
+                  </button>
+                )}
+                {device.kind !== "host" && device.kind !== "bridge" && (
+                  <button
+                    className="text-button"
+                    onClick={() =>
+                      void controller.dispatch({
+                        type: "port.remove",
+                        deviceId: device.id,
+                        portId: port.id,
+                      })
+                    }
+                  >
+                    Remove {port.id}
+                  </button>
+                )}
+              </div>
             )}
           </details>
         );
@@ -609,21 +631,27 @@ function DeviceForm({
           )}
         </section>
       )}
-      <section tabIndex={-1} className="inspector-group" aria-label="Identity">
-
-        <label>
-          Device name
-          <input
-            value={name}
-            aria-invalid={nameMessage ? true : undefined}
-            aria-describedby={nameMessage ? `${uid}-name-error` : undefined}
-            onChange={(e) => updateName(e.target.value)}
-          />
-        </label>
+      <section tabIndex={-1} className="inspector-group identity-group" aria-label="Identity">
+        <div className="prop-sheet">
+          <div className="prop-row">
+            <label className="prop-key" htmlFor={`${uid}-device-name`}>
+              Device name
+            </label>
+            <div className="prop-val">
+              <input
+                id={`${uid}-device-name`}
+                value={name}
+                aria-invalid={nameMessage ? true : undefined}
+                aria-describedby={nameMessage ? `${uid}-name-error` : undefined}
+                onChange={(e) => updateName(e.target.value)}
+              />
+            </div>
+          </div>
+        </div>
         <FieldError id={`${uid}-name-error`} message={nameMessage} />
       </section>
       {(draft.kind === "host" || draft.kind === "router") && (
-        <details>
+        <details className="prefix-explorer-disclosure">
           <summary>Explore IPv4 prefix</summary>
           <PrefixExplorer
             initialIp={draft.ports[0]?.address?.ip}
