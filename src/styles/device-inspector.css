@@ -1,4 +1,6 @@
-/* Docked device inspector, matching the desktop design frame. */
+/* Docked device inspector — Structured Property Sheet (Mockup 2) on India dark tokens.
+ * Preserves the existing header icon and device name/class while organizing ports,
+ * addressing, routing, services, and identity into clean 2-column property sheets. */
 @media (min-width: 60rem) and (min-height: 501px) {
   .canvas-app:has(.inspection-overlay .inspector-stack) { --terminal-sidebar: min(380px, 36vw); }
   .canvas-app .inspection-overlay:has(.inspector-stack) {
@@ -7,65 +9,530 @@
     top: var(--chrome-height);
   }
 }
+
 .inspection-overlay .inspector-stack {
+  --inspector-surface: #151515;
+  --inspector-accent-wash: rgba(250, 125, 0, 0.14);
+  --inspector-accent-border: rgba(255, 153, 51, 0.36);
   background: var(--color-panel);
   box-shadow: inset 1px 0 var(--color-rule-strong);
 }
+
+/* Header: keeps the existing device icon and name/class layout intact. */
 .device-inspector-header {
   display: grid;
   align-items: center;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   column-gap: 12px;
-  padding: 14px 12px 8px 18px;
+  padding: 14px 12px 10px 18px;
 }
-.device-inspector-header img, .device-inspector-header button { grid-row: 1/3; width: 44px; }
-.device-inspector-header img { height: 44px; object-fit: contain; }
-.device-inspector-header button { grid-column: 3; background: transparent; border: 0; }
-.device-inspector-header h2 { margin: 0; font-size: 19px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.device-class { text-transform: capitalize; color: var(--color-muted); font-size: 12px; }
-.inspector-stack .inspector-tabs { margin: 0; padding: 0 12px; border: 0; border-bottom: 1px solid var(--color-rule-strong); border-radius: 0; background: transparent; }
-.inspector-stack .inspector-tabs button { min-height: 44px; background: transparent; border: 0; border-radius: 0; color: var(--color-body); }
-.inspector-stack .inspector-tabs button[aria-pressed="true"] { color: var(--color-primary); box-shadow: inset 0 -2px; }
-.inspector-stack .inspector { padding: 0 16px 16px; border: 0; border-radius: 0; box-shadow: none; background: var(--color-panel); }
-.inspector-stack .inspector-group { padding: 12px 0; margin: 0; border: 0; border-bottom: 1px solid var(--color-rule-strong); border-radius: 0; background: transparent; }
-.inspector-stack .inspector .group-label { font-size: 15px; }
-.inspector-stack .inspector :is(input, select) { min-height: 44px; border-radius: 6px; padding: 8px 10px; background: var(--color-field); }
-.inspector-stack .inspector .port-card { padding: 0 12px; border-radius: 8px; background: var(--color-paper); border-color: var(--color-rule-strong); }
-.inspector-stack .port-card summary { display: grid; grid-template-columns: auto minmax(0, 1fr) 10px; gap: 4px 8px; }
-.inspector-stack .port-card summary::after { grid-area: 1/3; }
-.inspector-stack .port-card .port-status { grid-area: 1/2; background: transparent; padding: 0; font-size: 12px; overflow-wrap: anywhere; }
-.inspector-stack .port-card .port-address { grid-column: 1/3; font-size: 12px; }
-.inspector-stack .port-card[open] .port-address { display: none; }
-.inspector-stack .assignment-label { margin: 6px 0; font-size: 12px; color: var(--color-muted); }
-.inspector-stack .inspector .segmented { margin-bottom: 10px; border-radius: 7px; background: var(--color-panel); }
-.inspector-stack .inspector .segmented button { padding: 6px; border-radius: 5px; white-space: normal; min-height: 44px; }
-.inspector-stack .inspector .segmented button[aria-pressed="true"] { color: var(--color-primary); background: var(--color-accent-bg); }
-.inspector-stack .inspector .guide { margin: 8px 0 0; padding: 0 10px; background: var(--color-accent-bg); border: 0; border-radius: 6px; }
-.guide summary strong { color: var(--color-primary); font-size: 12px; }
-.inspector-stack .inspector .guide summary { min-height: 44px; }
-.inspector-stack .inspector .inspector-footer { margin-inline: -16px; padding: 10px 16px; background: var(--color-panel); border-radius: 0; box-shadow: none; }
-.setting-jumps { display: flex; padding-top: 6px; }
-.inspector .setting-jumps button { flex: 1; font-size: 12px; padding-inline: 3px; background: transparent; border: none; color: var(--color-primary); }
-@media (max-width: 59.99rem), (max-height: 500px) {
-  .device-inspector-header { padding: 4px 8px; }
-  .device-inspector-header h2 { font-size: 16px; }
-  .inspection-overlay .inspector-stack { border: 1px solid var(--color-rule-strong); border-radius: 10px; }
-  .inspector-stack .inspector { padding-inline: 12px; }
-  .inspector-stack .inspector .inspector-footer { margin-inline: -12px; }
-  .inspector-stack .inspector-tabs button { padding-inline: 4px; }
+.device-inspector-header img,
+.device-inspector-header button {
+  grid-row: 1 / 3;
+  width: 44px;
 }
+.device-inspector-header img {
+  height: 44px;
+  object-fit: contain;
+}
+.device-inspector-header button {
+  grid-column: 3;
+  background: transparent;
+  border: 0;
+  color: var(--color-muted);
+  border-radius: var(--radius-panel);
+  transition: background var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+}
+.device-inspector-header button:hover {
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+.device-inspector-header h2 {
+  margin: 0;
+  font-size: 19px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.device-class {
+  text-transform: capitalize;
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+/* Inset floating segmented pill tabs (Mockup 2). */
+.inspector-stack .inspector-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0 14px 10px;
+  padding: 3px;
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+}
+.inspector-stack .inspector-tabs button {
+  min-height: 34px;
+  padding: 6px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-panel);
+  color: var(--color-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: background var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+}
+.inspector-stack .inspector-tabs button:hover:not([aria-pressed="true"]) {
+  color: var(--color-ink);
+}
+.inspector-stack .inspector-tabs button[aria-pressed="true"] {
+  background: var(--color-raised);
+  color: var(--color-ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+/* Main inspector body. */
+.inspector-stack .inspector {
+  padding: 0 14px 14px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--color-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Discreet contextual guide bar (replaces heavy orange banner). */
+.inspector-stack .inspector .guide {
+  margin: 0;
+  padding: 0 11px;
+  background: var(--inspector-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+}
+.inspector-stack .inspector .guide[open] {
+  padding-bottom: 10px;
+}
+.inspector-stack .inspector .guide > summary {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+.guide summary strong {
+  color: var(--color-body);
+  font-size: 12px;
+  font-weight: 600;
+}
+.inspector-stack .inspector .guide:hover summary strong,
+.inspector-stack .inspector .guide[open] summary strong {
+  color: var(--color-primary);
+}
+.inspector-stack .inspector .guide .guide-progress {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-primary);
+  background: var(--inspector-accent-wash);
+  border: 1px solid var(--inspector-accent-border);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.inspector-stack .inspector .guide p {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  line-height: 1.48;
+  color: var(--color-body);
+}
+.inspector-stack .inspector .guide-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.inspector-stack .inspector .guide-controls button {
+  min-height: 30px;
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-panel);
+}
+
+/* Router quick-jump bar. */
+.setting-jumps {
+  display: flex;
+  gap: 4px;
+  padding: 0;
+}
+.inspector .setting-jumps button {
+  flex: 1;
+  min-height: 30px;
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 6px;
+  background: var(--inspector-surface);
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-panel);
+  color: var(--color-muted);
+}
+.inspector .setting-jumps button:hover {
+  color: var(--color-primary);
+  border-color: var(--inspector-accent-border);
+}
+
+/* Section groups: clean flat rhythm without redundant outer cards. */
+.inspector-stack .inspector-group {
+  padding: 2px 0 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.inspector-stack .inspector .group-label {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-muted);
+}
+.inspector-stack .inspector .group-head button {
+  min-height: 28px;
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: var(--radius-panel);
+  background: var(--inspector-surface);
+  border: 1px solid var(--color-rule-strong);
+  color: var(--color-primary);
+}
+.inspector-stack .inspector .group-head button:hover {
+  background: var(--inspector-accent-wash);
+  border-color: var(--inspector-accent-border);
+}
+
+/* Property Sheet container for ports & identity. */
+.inspector-stack .inspector .port-card,
+.inspector-stack .inspector .prop-sheet {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  background: var(--inspector-surface);
+  overflow: hidden;
+}
+.inspector-stack .inspector .port-card[open] {
+  padding-bottom: 0;
+}
+.inspector-stack .port-card > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 12px;
+  align-items: center;
+  gap: 4px 8px;
+  min-height: 40px;
+  padding: 8px 11px;
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+}
+.inspector-stack .port-card > summary::after {
+  grid-area: 1 / 3;
+  justify-self: end;
+}
+.inspector-stack .port-card .port-label {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-ink);
+  background: var(--color-raised);
+  border: 1px solid var(--color-rule-strong);
+  padding: 2px 7px;
+  border-radius: var(--radius-control);
+}
+.inspector-stack .port-card .port-status {
+  grid-area: 1 / 2;
+  justify-self: end;
+  background: transparent;
+  padding: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--color-muted);
+  overflow-wrap: anywhere;
+}
+.inspector-stack .port-card .port-status[data-connected="true"] {
+  background: transparent;
+  color: var(--color-good);
+}
+.inspector-stack .port-card .port-address {
+  grid-column: 1 / 3;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--color-muted);
+}
+.inspector-stack .port-card[open] .port-address {
+  display: none;
+}
+
+/* 2-column Property Sheet rows. */
+.inspector-stack .inspector .prop-row {
+  display: grid;
+  grid-template-columns: 94px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  margin: 0;
+  border-top: 1px solid var(--color-rule);
+}
+.inspector-stack .inspector .prop-sheet > .prop-row:first-child {
+  border-top: 0;
+}
+.inspector-stack .inspector .prop-row.prop-row-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+.inspector-stack .inspector .prop-row-main {
+  display: grid;
+  grid-template-columns: 94px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+.inspector-stack .inspector .prop-key {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-muted);
+  line-height: 1.3;
+}
+.inspector-stack .inspector .prop-val {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.inspector-stack .inspector .prop-mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-body);
+  justify-self: end;
+}
+.inspector-stack .inspector .prop-row .field-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--color-muted);
+}
+.inspector-stack .inspector .prop-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 7px 11px;
+  border-top: 1px solid var(--color-rule);
+}
+
+/* Inputs & selects inside Property Sheet. */
+.inspector-stack .inspector :is(input, select) {
+  min-height: 34px;
+  border-radius: var(--radius-panel);
+  padding: 6px 9px;
+  background: var(--color-field);
+  border: 1px solid var(--color-rule-strong);
+  font-size: 12.5px;
+  color: var(--color-ink);
+}
+.inspector-stack .inspector :is(input, select):focus {
+  border-color: var(--color-accent);
+  background: var(--color-paper);
+  outline: none;
+}
+
+/* Unified CIDR input (no native white spinner). */
+.inspector-stack .inspector .cidr-group {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  background: var(--color-field);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  transition: border-color var(--dur-short) var(--ease-out), background var(--dur-short) var(--ease-out);
+}
+.inspector-stack .inspector .cidr-group:focus-within {
+  border-color: var(--color-accent);
+  background: var(--color-paper);
+}
+.inspector-stack .inspector .cidr-group[data-invalid="true"] {
+  border-color: var(--color-error);
+  background: var(--color-error-bg);
+}
+.inspector-stack .inspector .cidr-group input {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  min-height: 32px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  box-shadow: none;
+}
+.inspector-stack .inspector .cidr-group input:focus {
+  background: transparent;
+  border: 0;
+  outline: none;
+}
+.inspector-stack .inspector .cidr-ip {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+}
+.inspector-stack .inspector .cidr-slash {
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  padding: 0 2px;
+  user-select: none;
+}
+.inspector-stack .inspector .cidr-prefix {
+  width: 42px;
+  flex: none;
+  text-align: center;
+  padding: 5px 4px;
+  color: var(--color-primary);
+  font-weight: 600;
+  -moz-appearance: textfield;
+}
+.inspector-stack .inspector .cidr-prefix::-webkit-inner-spin-button,
+.inspector-stack .inspector .cidr-prefix::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Compact segmented control inside Mode row. */
+.inspector-stack .inspector .segmented {
+  margin: 0;
+  padding: 2px;
+  gap: 2px;
+  border-radius: var(--radius-panel);
+  background: var(--color-paper);
+  border: 1px solid var(--color-rule);
+}
+.inspector-stack .inspector .segmented button {
+  padding: 5px 6px;
+  border-radius: var(--radius-control);
+  border: 1px solid transparent;
+  white-space: normal;
+  min-height: 30px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.inspector-stack .inspector .segmented button[aria-pressed="true"] {
+  color: var(--color-primary);
+  background: var(--inspector-accent-wash);
+  border-color: var(--inspector-accent-border);
+  box-shadow: none;
+}
+
+/* Prefix explorer disclosure. */
+.inspector-stack .inspector > details.prefix-explorer-disclosure {
+  margin: 0;
+  padding: 0 11px;
+  border: 1px solid var(--color-rule);
+  border-radius: 8px;
+  background: var(--inspector-surface);
+}
+.inspector-stack .inspector > details.prefix-explorer-disclosure > summary {
+  min-height: 38px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-body);
+}
+.inspector-stack .inspector > details.prefix-explorer-disclosure[open] {
+  padding-bottom: 10px;
+}
+
+/* Compact slim status footer (Mockup 2). */
+.inspector-stack .inspector .inspector-footer {
+  margin: 4px -14px -14px;
+  padding: 9px 14px;
+  background: var(--inspector-surface);
+  border-top: 1px solid var(--color-rule);
+  border-radius: 0;
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.inspector-stack .inspector .apply-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.inspector-stack .inspector .apply-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+
+/* Mobile & narrow viewport adaptations. */
 .resize-inspector { display: none; }
 @media (max-width: 59.99rem), (max-height: 500px) {
-  .device-inspector-header { grid-template-columns: 36px minmax(0, 1fr) auto 44px; column-gap: 6px; }
-  .device-inspector-header img { width: 36px; }
+  .device-inspector-header {
+    grid-template-columns: 36px minmax(0, 1fr) auto 44px;
+    column-gap: 6px;
+    padding: 6px 8px;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: var(--color-panel);
+  }
+  .device-inspector-header img { width: 36px; height: 36px; }
+  .device-inspector-header h2 { font-size: 16px; }
   .device-inspector-header button:last-child { grid-column: 4; }
-  .device-inspector-header .resize-inspector { display: block; width: auto; font-size: 12px; color: var(--color-primary); padding-inline: 6px; }
+  .device-inspector-header .resize-inspector {
+    display: block;
+    width: auto;
+    font-size: 12px;
+    color: var(--color-primary);
+    padding-inline: 6px;
+  }
+  .inspection-overlay .inspector-stack {
+    border: 1px solid var(--color-rule-strong);
+    border-radius: 10px;
+    scroll-padding-block: 60px 48px;
+  }
+  .inspector-stack .inspector-tabs {
+    margin: 0 10px 8px;
+  }
+  .inspector-stack .inspector-tabs button {
+    min-height: 40px;
+    padding-inline: 4px;
+  }
+  .inspector-stack .inspector {
+    padding: 0 10px 12px;
+  }
+  .inspector-stack .inspector .inspector-footer {
+    margin-inline: -10px;
+    margin-bottom: -12px;
+  }
+  .inspector-stack .inspector :is(input, select),
+  .inspector-stack .inspector .cidr-group {
+    min-height: 40px;
+  }
+  .inspector-stack .inspector .segmented button {
+    min-height: 36px;
+  }
   .canvas-app .inspection-overlay:has(.inspector-stack[data-expanded="true"]) {
     top: var(--overlay-top);
     max-height: none;
     bottom: calc(var(--terminal-height) + 8px);
     z-index: 26;
   }
-  .inspection-overlay .inspector-stack { scroll-padding-block: 60px 48px; }
-  .device-inspector-header { position: sticky; top: 0; z-index: 3; background: var(--color-panel); }
 }
