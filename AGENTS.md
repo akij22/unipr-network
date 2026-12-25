@@ -9,7 +9,7 @@ UniPRNetwork is a browser-based networking lab. Learners build an Ethernet and I
 
 ## Web platform
 
-- Use strict TypeScript, React, Vite and React Flow for the active workspace. Legacy Three.js components remain in the tree. Trace the mounted component before changing the canvas.
+- Use strict TypeScript, React, Vite, React Flow, Tailwind CSS v4, and shadcn/ui (`src/components/ui/`) for the active workspace. Legacy Three.js components remain in the tree. Trace the mounted component before changing the canvas.
 - Inspect [package.json](package.json) before running scripts. Use its pinned Bun version, `bun install --frozen-lockfile` and `bun run <script>`. Keep `bun.lock` as the sole lockfile. Keep Node available for Vite, Vitest and Playwright.
 - Support desktop and smartphone browsers. Check secure-context requirements, storage availability and input methods on the affected browsers. A responsive viewport alone cannot establish phone support.
 
@@ -22,7 +22,7 @@ UniPRNetwork is a browser-based networking lab. Learners build an Ethernet and I
 | Protocol execution, time or state deltas | [Engine](src/simulation/engine.ts), [scheduler](src/simulation/scheduler.ts), [state](src/simulation/state.ts) |
 | Worker messages, cancellation or navigation | [Client](src/runtime/client.ts), [messages](src/runtime/messages.ts), [session](src/runtime/session.ts), [history](src/runtime/history.ts) |
 | Saving, reopening or journal cleanup | [Documents](src/storage/documents.ts), [decoder](src/storage/decode.ts), [journal](src/storage/journal.ts) |
-| Workspace, canvas, gestures or theme | [App](src/app/App.tsx), [NetworkFlow](src/features/scene/flow/NetworkFlow.tsx), [connections](docs/verification/drag-connections.md), [theme](docs/verification/india-theme.md) |
+| Workspace, UI components, canvas, gestures or theme | [UI standards](docs/ui-standards.md), [App](src/app/App.tsx), [NetworkFlow](src/features/scene/flow/NetworkFlow.tsx), [connections](docs/verification/drag-connections.md), [theme](docs/verification/india-theme.md) |
 | Playback, packet inspection, tutorials or copy | [Simulation UI](src/features/simulation/), [learning UI](src/features/learning/), [content](src/content/) |
 | Checks, browser support or scale | [Testing](testing.md), [acceptance](docs/verification/acceptance.md), [device matrix](docs/verification/device-matrix.md), [performance](docs/verification/performance.md) |
 
@@ -50,7 +50,7 @@ UniPRNetwork is a browser-based networking lab. Learners build an Ethernet and I
 
 ## UI and learning experience
 
-- Before frontend or UI design work, locate and read the installed `hallmark` skill and the repository's [UI/UX Pro Max](.opencode/skills/ui-ux-pro-max/SKILL.md) skill. Preserve the dark lab, shared tokens and React Flow interaction model.
+- Before any UI implementation, styling, layout, component, or visual fix, read [UI standards](docs/ui-standards.md). It is the sole UI authority for tokens, surfaces, `src/components/ui/` primitives, feedback tiers, anti-patterns, and verification. Preserve the dark lab, closed token scales, and React Flow interaction model.
 - Dragging empty space pans. Dragging a device moves it. Preserve keyboard, touch and single-pointer alternatives to hover, precision dragging and multi-touch. Keep controls reachable beside a useful network view. Protect field editing and dialogs from canvas shortcuts.
 - Write interface text, errors, tutorials and explanations in English. Explain the protocols actually involved, their decisions and any modeling simplifications. Pair status colors with text or another accessible cue.
 - Show modeled failures through simulation events. Keep invalid input, unsupported behavior and resource failures distinct. Explain what failed, why when known, what remains intact and how to recover. Use inline feedback or contextual alerts where possible. Keep technical details available for debugging without exposing exceptions, stacks or cryptic codes.

@@ -33,3 +33,35 @@ _Avoid_: Cable path, link chain
 **Observed State**:
 The complete device and addressing state at the currently viewed simulation step, combining static configuration with learned entries such as DHCP leases, ARP tables, MAC tables, and NAT bindings.
 _Avoid_: Live state, static config
+
+### Workspace Surfaces
+
+**Top Chrome**:
+The single top bar holding workspace menus and, when an operation is active, the simulation playback controls.
+_Avoid_: Navbar, toolbar, header bar
+
+**Contextual Rail**:
+The single right-hand inspection panel (rendered as a bottom sheet on compact viewports) for focused inspection or configuration of one target at a time—device, packet, or device catalog.
+_Avoid_: Sidebar, side panel, floating inspector
+
+**Bottom Dock**:
+The collapsible bottom workspace region hosting simulated host terminals and its status strip, which resizes the canvas rather than covering it.
+_Avoid_: Footer, bottom drawer, console popup
+
+**Canvas Overlay**:
+A non-blocking visual layer tied directly to the topology canvas (such as network highlights, viewport controls, or compact event captions) that never obscures interactive canvas nodes on mobile.
+_Avoid_: Floating card, HUD, popup
+
+**Modal Dialog**:
+A blocking centered dialog for discrete workflows such as composing a ping, saving or opening a network, or reading protocol reference details.
+_Avoid_: Popup, overlay, lightbox
+
+### Workspace Modes
+
+**Edit Mode**:
+The default topology-authoring state when no simulation operation is active, using neutral dark chrome without the playback row.
+_Avoid_: Design mode, static mode, idle mode
+
+**Simulation Mode**:
+The active inspection state when a ping or DHCP operation has started or retains history, marked by warm amber canvas illumination and the playback row in the Top Chrome.
+_Avoid_: Playback mode, live mode, run mode
