@@ -62,7 +62,9 @@ export function PingComposer({ controller, initiallyOpen = false, onClose }: {
     return host.ports[0]?.address?.ip ?? null;
   };
   const activeHost = hosts.find((h) => h.id === activeSource) ?? null;
+  const activeHostName = activeHost ? deviceName(activeHost.id) : "";
   const activeSourceIp = activeHost ? hostIp(activeHost) : null;
+  const activeHostIsDhcp = activeHost?.addressing.mode === "dhcp";
 
   const quickTargets: { key: string; label: string; ip: string }[] = [];
   for (const device of s.document.network.devices) {
@@ -89,6 +91,11 @@ export function PingComposer({ controller, initiallyOpen = false, onClose }: {
   const blocked =
     s.busy ||
     (s.runtimeReady && (p.status === "active" || p.cursor !== p.frontier));
+  const duplicateNoAddress =
+    activeHost !== null &&
+    !activeSourceIp &&
+    s.issue?.code === "NO_ADDRESS" &&
+    s.issue.deviceIds[0] === activeHost.id;
 
   const requestClose = () => {
     if (dialog.current?.open) dialog.current.close();
@@ -113,20 +120,17 @@ export function PingComposer({ controller, initiallyOpen = false, onClose }: {
       <div className="ping-modal-surface">
         <header className="ping-modal-header">
           <div className="ping-modal-title-group">
-            <span className="ping-modal-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" focusable="false">
-                <path d="M5 12h14M13 6l6 6-6 6" />
-              </svg>
-            </span>
-            <div>
-              <div className="ping-modal-heading-row">
-                <h2 id="ping-modal-title">Start simulation</h2>
-                <span className="ping-composer-tag">ICMP ping</span>
-              </div>
-              <p className="ping-composer-hint">
-                Send an echo request between two endpoints and step through every hop.
-              </p>
+            <div className="ping-modal-heading-row">
+              <span className="ping-modal-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <path d="M3 12h4l2.5-6 4 12 2.5-6H21" />
+                </svg>
+              </span>
+              <h2 id="ping-modal-title">Ping simulation</h2>
             </div>
+            <p className="ping-composer-hint">
+              Send an ICMP echo request and inspect each hop.
+            </p>
           </div>
           {onClose && (
             <button
@@ -170,10 +174,19 @@ export function PingComposer({ controller, initiallyOpen = false, onClose }: {
         >
           <div className="ping-route">
             <div className="ping-endpoint">
-              <label>
-                <span className="ping-field-label">Source host</span>
+              <label className="ping-field-label" htmlFor="ping-source-host">
+                Source host
+              </label>
+              <div className="ping-input-wrap ping-select-wrap">
+                <span className="ping-input-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <rect x="3" y="4" width="18" height="12" rx="2" />
+                    <path d="M8 20h8M12 16v4" />
+                  </svg>
+                </span>
                 <select
-                  aria-label="Source host"
+                  id="ping-source-host"
+                  aria-describedby={activeHost ? "ping-source-feedback" : undefined}
                   value={activeSource}
                   onChange={(e) => setSource(e.target.value)}
                   disabled={!hosts.length}
@@ -188,12 +201,12 @@ export function PingComposer({ controller, initiallyOpen = false, onClose }: {
                     );
                   })}
                 </select>
-              </label>
-              {activeHost && (
-                <p className="ping-endpoint-meta" data-missing={!activeSourceIp || undefined}>
-                  {activeSourceIp ? activeSourceIp : "No IPv4 address configured"}
-                </p>
-              )}
+                <span className="ping-select-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </span>
+              </div>
             </div>
 
             <span className="ping-arrow" aria-hidden="true">
@@ -203,9 +216,19 @@ export function PingComposer({ controller, initiallyOpen = false, onClose }: {
             </span>
 
             <div className="ping-endpoint">
-              <label>
-                <span className="ping-field-label">Destination IPv4</span>
+              <label className="ping-field-label" htmlFor="ping-destination-ipv4">
+                Destination IPv4
+              </label>
+              <div className="ping-input-wrap">
+                <span className="ping-input-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <circle cx="12" cy="12" r="8" />
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                  </svg>
+                </span>
                 <input
+                  id="ping-destination-ipv4"
                   inputMode="decimal"
                   placeholder="192.168.2.10"
                   value={destination}
@@ -213,16 +236,51 @@ export function PingComposer({ controller, initiallyOpen = false, onClose }: {
                   autoComplete="off"
                   spellCheck={false}
                 />
-              </label>
-              <p className="ping-endpoint-meta">
-                Type any IPv4 or pick a device below
-              </p>
+              </div>
             </div>
           </div>
 
+          {activeHost && (
+            <div
+              id="ping-source-feedback"
+              className="ping-address-feedback"
+              data-state={activeSourceIp ? "configured" : "missing"}
+            >
+              <span className="ping-feedback-icon" aria-hidden="true">
+                {activeSourceIp ? (
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M5 12.5l4.5 4.5L19 7.5" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" focusable="false">
+                    <path d="M12 3L2.5 19.5h19L12 3z" />
+                    <path d="M12 9.5v4.5M12 17h.01" />
+                  </svg>
+                )}
+              </span>
+              {activeSourceIp ? (
+                <div className="ping-feedback-copy ping-feedback-inline">
+                  <span>Configured source IPv4</span>
+                  <code className="ping-feedback-ip">{activeSourceIp}</code>
+                </div>
+              ) : (
+                <div className="ping-feedback-copy">
+                  <p className="ping-feedback-title">
+                    {activeHostName} has no IPv4 address
+                  </p>
+                  <p className="ping-feedback-body">
+                    {activeHostIsDhcp
+                      ? "Request DHCP for this host or choose another source."
+                      : "Set a manual IPv4 address or choose another source."}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
+
           {visibleTargets.length > 0 && (
             <div className="ping-quick-picks" role="group" aria-label="Known destinations">
-              <span className="ping-quick-label">Quick pick</span>
+              <span className="ping-quick-label">Known destinations</span>
               <div className="ping-quick-list">
                 {visibleTargets.map((target) => (
                   <button
@@ -271,7 +329,7 @@ export function PingComposer({ controller, initiallyOpen = false, onClose }: {
             </p>
           )}
 
-          {s.issue && (
+          {s.issue && !duplicateNoAddress && (
             <p className="ping-status-banner" data-tone="error" role="alert">
               {presentIssue(s.issue, s.document)}
             </p>

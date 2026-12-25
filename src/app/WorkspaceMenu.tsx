@@ -29,9 +29,16 @@ const MENU_LABELS: Record<MenuId, string> = {
 
 /** Top menus for the workspace. Each menu is a disclosure: a native button
  * toggles a popover of plain buttons, so Tab, Enter and Space behave as usual. */
-export function WorkspaceMenu({ controller, actions }: {
+export function WorkspaceMenu({
+  controller,
+  actions,
+  networksOpen,
+  onToggleNetworks,
+}: {
   controller: AppController;
   actions: WorkspaceActions;
+  networksOpen?: boolean;
+  onToggleNetworks?: () => void;
 }) {
   const state = useApp(controller);
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
@@ -117,6 +124,13 @@ export function WorkspaceMenu({ controller, actions }: {
           <button type="button" className="topbar-item" disabled={state.busy || devices < 2}
             aria-pressed={!!state.connection} onClick={() => choose("topology", actions.startConnection)}>
             {ICONS.connect}<span>Connect ports</span></button>
+          {onToggleNetworks && (
+            <button type="button" className="topbar-item"
+              aria-pressed={!!networksOpen}
+              onClick={() => choose("topology", onToggleNetworks)}>
+              {ICONS.network}<span>{networksOpen ? "Hide networks" : "Show networks"}</span>
+            </button>
+          )}
         </>)}
         {menu("simulation", <>
           <button type="button" className="topbar-item" disabled={state.busy || !state.runtimeReady}

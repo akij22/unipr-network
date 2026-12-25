@@ -143,7 +143,7 @@ test("starts simulation from the top-bar button, lights up simulation mode, and 
   // Opening and dismissing via Escape restores focus to the top-bar trigger without entering simulation mode.
   await startSim.click();
   await expect(startSim).toHaveAttribute("aria-expanded", "true");
-  const modal = page.getByRole("dialog", { name: "Start simulation", exact: true });
+  const modal = page.getByRole("dialog", { name: "Ping simulation", exact: true });
   await expect(modal).toBeVisible();
   const viewport = page.viewportSize()!;
   await expect.poll(async () => {
