@@ -394,8 +394,14 @@ html, body, #root {
 @media (max-width: 69.99rem) {
   .canvas-app { --overlay-gap: 12px; }
   .canvas-app .event-summary { max-height: 112px; padding: 8px 12px; }
-  .inspection-overlay { top: calc(var(--overlay-top) + 124px); max-height: 35dvh; }
-  .canvas-app:has(.event-summary[data-sim-status="idle"]) .inspection-overlay { top: var(--overlay-top); }
+  .inspection-overlay {
+    top: auto;
+    bottom: var(--bottom-clearance);
+    left: var(--overlay-gap);
+    right: var(--overlay-gap);
+    width: auto;
+    max-height: min(55dvh, 460px);
+  }
   .network-tools { max-width: calc(100% - 2 * var(--overlay-gap)); max-height: 76px; }
 }
 @media (max-width: 39.99rem) {
@@ -443,7 +449,14 @@ html, body, #root {
   .canvas-app { --playback-height: 52px; }
   .canvas-app .timeline { order: 0; flex-basis: auto; }
   .canvas-app .event-summary { width: 32%; max-height: 116px; }
-  .inspection-overlay { top: var(--overlay-top); max-height: none; width: 42%; }
+  .inspection-overlay {
+    top: var(--overlay-top);
+    bottom: var(--bottom-clearance);
+    left: auto;
+    right: var(--overlay-gap);
+    max-height: none;
+    width: 42%;
+  }
 }
 
 /* Keep placement and packet tools within reach without opening a menu. */

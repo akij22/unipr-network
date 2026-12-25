@@ -5,12 +5,16 @@ import type { Projection, SimulationClient, WorkerRequest } from "../../runtime/
 import type { Device, Result } from "../../domain/types";
 import {
   applyDevicePatch,
+  dhcpScopeErrors,
   enqueueDeviceEdit,
   extractDevicePatch,
   getInitialDraft,
   hasInvalidInput,
   hasPendingNetworkDiff,
+  hostGatewayError,
   isDeviceApplying,
+  natConfigErrors,
+  parseNatSourceNetworks,
   syncDraftWithExternalDevice,
 } from "./device-autosave";
 
@@ -83,7 +87,7 @@ describe("device-autosave", () => {
     expect(hasInvalidInput(routerWithEmptyRouteDest)).toBe(true);
   });
 
-  it("preserves router DHCP scopes and NAT config when applying port/route patches", () => {
+  it("applies unified router port, route, DHCP scope, and NAT patches", () => {
     const latestRouter: RouterDevice = {
       id: "router-1",
       kind: "router",
@@ -92,12 +96,21 @@ describe("device-autosave", () => {
         { id: "eth1", mac: "02:00:00:00:00:02", address: { ip: "203.0.113.1", prefix: 24 } },
       ],
       routes: [],
+      dhcpScopes: [],
+      nat: null,
+    };
+    const editedDraft: RouterDevice = {
+      ...latestRouter,
+      ports: [
+        { id: "eth0", mac: "02:00:00:00:00:01", address: { ip: "192.168.1.1", prefix: 24 } },
+        { id: "eth1", mac: "02:00:00:00:00:02", address: { ip: "203.0.113.2", prefix: 24 } },
+      ],
       dhcpScopes: [
         {
           id: "dhcp-eth0",
           portId: "eth0",
           enabled: true,
-          first: "192.168.1.100",
+          first: " 192.168.1.100 ",
           last: "192.168.1.110",
           gateway: "192.168.1.1",
         },
@@ -109,20 +122,175 @@ describe("device-autosave", () => {
         sourceNetworks: [{ ip: "192.168.1.0", prefix: 24 }],
       },
     };
-    const staleDraft: RouterDevice = {
-      ...latestRouter,
+    const patch = extractDevicePatch(editedDraft)!;
+    const merged = applyDevicePatch(latestRouter, patch) as RouterDevice;
+    expect(merged.ports[1].address).toEqual({ ip: "203.0.113.2", prefix: 24 });
+    expect(merged.dhcpScopes[0].first).toBe("192.168.1.100");
+    expect(merged.nat).toEqual(editedDraft.nat);
+  });
+
+  it("validates host default gateway subnet membership inline", () => {
+    expect(
+      hostGatewayError("192.168.2.1", { ip: "192.168.1.10", prefix: 24 }),
+    ).toBe("Gateway must be inside 192.168.1.0/24.");
+    expect(
+      hostGatewayError("192.168.1.1", { ip: "192.168.1.10", prefix: 24 }),
+    ).toBeUndefined();
+    expect(
+      hostGatewayError("", { ip: "192.168.1.10", prefix: 24 }),
+    ).toBeUndefined();
+  });
+
+  it("validates DHCP scopes inline and blocks invalid DHCP drafts from autosaving", () => {
+    const port = {
+      id: "eth0",
+      mac: "02:00:00:00:00:01",
+      address: { ip: "192.168.1.1", prefix: 24 },
+    };
+    expect(
+      dhcpScopeErrors(
+        {
+          id: "dhcp-eth0",
+          portId: "eth0",
+          enabled: true,
+          first: "192.168.1.110",
+          last: "192.168.1.100",
+          gateway: "192.168.1.105",
+        },
+        port,
+      ),
+    ).toMatchObject({
+      last: "Last address must be greater than or equal to the first address.",
+    });
+
+    expect(
+      dhcpScopeErrors(
+        {
+          id: "dhcp-eth0",
+          portId: "eth0",
+          enabled: true,
+          first: "192.168.1.100",
+          last: "192.168.1.110",
+          gateway: "192.168.1.105",
+        },
+        port,
+      ),
+    ).toMatchObject({
+      gateway: "Gateway cannot fall inside the DHCP pool range.",
+    });
+
+    expect(
+      dhcpScopeErrors(
+        {
+          id: "dhcp-eth0",
+          portId: "eth0",
+          enabled: true,
+          first: "192.168.2.10",
+          last: "192.168.2.20",
+          gateway: "192.168.1.1",
+        },
+        port,
+      ),
+    ).toMatchObject({
+      first: "Must be inside 192.168.1.0/24.",
+      last: "Must be inside 192.168.1.0/24.",
+    });
+
+    expect(
+      dhcpScopeErrors(
+        {
+          id: "dhcp-eth0",
+          portId: "eth0",
+          enabled: true,
+          first: "10.0.0.1",
+          last: "10.0.0.1",
+          gateway: "10.0.0.0",
+        },
+        { ...port, address: { ip: "10.0.0.0", prefix: 31 } },
+      ),
+    ).toMatchObject({
+      scope: "/31 and /32 links cannot host a DHCP pool.",
+    });
+  });
+
+  it("validates NAT config and CIDR text without emitting prefix: -1", () => {
+    expect(parseNatSourceNetworks("")).toEqual({
+      ok: false,
+      error: "Enter at least one CIDR network such as 192.168.1.0/24.",
+    });
+    expect(parseNatSourceNetworks("192.168.1.0/abc")).toEqual({
+      ok: false,
+      error: 'Invalid CIDR "192.168.1.0/abc". Use format 192.168.1.0/24.',
+    });
+    expect(parseNatSourceNetworks("192.168.1.0/24, 10.0.0.0/16")).toEqual({
+      ok: true,
+      networks: [
+        { ip: "192.168.1.0", prefix: 24 },
+        { ip: "10.0.0.0", prefix: 16 },
+      ],
+    });
+
+    const router: RouterDevice = {
+      id: "router-1",
+      kind: "router",
       ports: [
         { id: "eth0", mac: "02:00:00:00:00:01", address: { ip: "192.168.1.1", prefix: 24 } },
-        { id: "eth1", mac: "02:00:00:00:00:02", address: { ip: "203.0.113.2", prefix: 24 } },
+        { id: "eth1", mac: "02:00:00:00:00:02", address: { ip: "203.0.113.1", prefix: 24 } },
+      ],
+      routes: [],
+      dhcpScopes: [],
+      nat: {
+        enabled: true,
+        insidePortIds: ["eth0"],
+        outsidePortId: "eth1",
+        sourceNetworks: [{ ip: "192.168.1.0", prefix: 24 }],
+      },
+    };
+    expect(natConfigErrors(router.nat, router.ports, "192.168.1.0/bad")).toMatchObject({
+      sourceNetworks: 'Invalid CIDR "192.168.1.0/bad". Use format 192.168.1.0/24.',
+    });
+    expect(hasInvalidInput(router, "192.168.1.0/bad")).toBe(true);
+    expect(hasInvalidInput(router, "192.168.1.0/24")).toBe(false);
+  });
+
+  it("preserves unsaved router DHCP and NAT drafts when ports change externally", () => {
+    const draft: RouterDevice = {
+      id: "router-1",
+      kind: "router",
+      ports: [
+        { id: "eth0", mac: "02:00:00:00:00:01", address: { ip: "192.168.1.1", prefix: 24 } },
+      ],
+      routes: [],
+      dhcpScopes: [
+        {
+          id: "dhcp-eth0",
+          portId: "eth0",
+          enabled: true,
+          first: "192.168.1.100",
+          last: "",
+          gateway: "192.168.1.1",
+        },
+      ],
+      nat: {
+        enabled: true,
+        insidePortIds: ["eth0"],
+        outsidePortId: "eth0",
+        sourceNetworks: [],
+      },
+    };
+    const external: RouterDevice = {
+      ...draft,
+      ports: [
+        ...draft.ports,
+        { id: "eth1", mac: "02:00:00:00:00:02", address: null },
       ],
       dhcpScopes: [],
       nat: null,
     };
-    const patch = extractDevicePatch(staleDraft)!;
-    const merged = applyDevicePatch(latestRouter, patch) as RouterDevice;
-    expect(merged.ports[1].address).toEqual({ ip: "203.0.113.2", prefix: 24 });
-    expect(merged.dhcpScopes).toEqual(latestRouter.dhcpScopes);
-    expect(merged.nat).toEqual(latestRouter.nat);
+    const synced = syncDraftWithExternalDevice(draft, external) as RouterDevice;
+    expect(synced.ports.map((p) => p.id)).toEqual(["eth0", "eth1"]);
+    expect(synced.dhcpScopes).toEqual(draft.dhcpScopes);
+    expect(synced.nat).toEqual(draft.nat);
   });
 
   it("coalesces rapid edits while worker load is in flight and keeps unrelated device edits", async () => {

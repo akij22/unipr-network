@@ -821,8 +821,12 @@ td small {
   border-radius: var(--radius-tight);
 }
 .network-bit {
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
+  background: var(--color-network-a);
+  color: var(--color-ink);
+  border: 1px solid var(--color-network-a-line);
+}
+.network-bit.bit-boundary {
+  box-shadow: inset -2px 0 0 var(--color-ink);
 }
 .host-bit {
   background: var(--color-amber-bg);

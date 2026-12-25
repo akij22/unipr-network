@@ -361,17 +361,7 @@ input[aria-invalid="true"] {
 .apply-status[data-state="clean"] {
   color: var(--color-good);
 }
-/* Inspector refresh: rounder geometry, Geist typography and tuned form controls.
-   Scoped to the inspector so the rest of the workspace keeps its tokens. */
-.inspector-stack,
-.inspector {
-  --radius-tight: 8px;
-  --radius-control: 12px;
-  --radius-panel: 22px;
-  --font-display: "Geist", "Inter", sans-serif;
-  --font-body: "Geist", "Inter", sans-serif;
-  --font-mono: "Geist Mono", "JetBrains Mono", monospace;
-}
+/* Inspector panel container styles inherit canonical India dark tokens from tokens.css. */
 .inspector {
   padding: 22px;
   border-color: rgba(255, 255, 255, 0.07);
