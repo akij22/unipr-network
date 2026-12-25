@@ -18,6 +18,30 @@ const ICONS = {
   network: icon("M12 4v5M12 9l-6 6M12 9l6 6M6 15v5M18 15v5"),
 } as const;
 
+function BrandMark() {
+  return (
+    <svg viewBox="-108 -72 216 144" aria-hidden="true" focusable="false">
+      <path
+        d="M -45 43 C -58 45, -66 38, -71 31 C -86 11, -79 -21, -55 -28 C -41 -32, -29 -25, -24 -16"
+        fill="none"
+        stroke="var(--color-ink)"
+        strokeWidth="16"
+        strokeLinecap="round"
+      />
+      <circle cx="-25.5" cy="36.5" r="5.3" fill="var(--color-ink)" opacity="0.65" />
+      <circle cx="-12" cy="22.5" r="6.8" fill="var(--color-primary)" />
+      <path
+        d="M 11 -21 C 22 -46, 54 -54, 71 -31 C 86 -11, 79 21, 55 28 C 41 32, 29 25, 24 16"
+        fill="none"
+        stroke="var(--color-ink)"
+        strokeWidth="16"
+        strokeLinecap="round"
+      />
+      <circle cx="0" cy="0" r="12" fill="var(--color-primary)" />
+    </svg>
+  );
+}
+
 type MenuId = "file" | "topology" | "simulation" | "help";
 
 const MENU_LABELS: Record<MenuId, string> = {
@@ -99,8 +123,10 @@ export function WorkspaceMenu({
     <>
     <header className="topbar" ref={bar}>
       <div className="topbar-brand">
-        <span className="topbar-mark" aria-hidden="true">{ICONS.network}</span>
-        <span className="topbar-brand-name">UniPRNet</span>
+        <span className="topbar-mark" aria-hidden="true"><BrandMark /></span>
+        <span className="topbar-brand-name">
+          UniPR<span className="topbar-brand-accent">Network</span>
+        </span>
       </div>
       <nav
         className="topbar-menus"
