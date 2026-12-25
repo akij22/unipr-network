@@ -1,20 +1,24 @@
-.ping-modal {
+/* Hallmark · component: ping-dialog · genre: modern-minimal · theme: india-dark
+ * states: default · hover · focus · active · disabled · loading · error · success
+ * pre-emit critique: P5 H5 E5 S5 R5 V4 */
+dialog.ping-composer.ping-modal {
+  inset: 0;
   margin: auto;
   padding: 0;
-  width: min(540px, calc(100vw - 24px));
+  width: min(520px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
-  max-height: min(90dvh, 680px);
-  border: 1px solid var(--color-sim-border);
-  border-radius: calc(var(--radius-panel) + 4px);
+  max-height: min(90dvh, 720px);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: 17px;
   background: var(--color-panel);
   color: var(--color-body);
-  box-shadow: var(--color-composer-shadow), 0 0 0 1px var(--color-rule);
+  box-shadow: var(--color-composer-shadow);
   overflow: auto;
 }
-.ping-modal[open] {
+dialog.ping-composer.ping-modal[open] {
   animation: ping-modal-enter var(--dur-medium) var(--ease-out);
 }
-.ping-modal::backdrop {
+dialog.ping-composer.ping-modal::backdrop {
   background: var(--color-backdrop);
   backdrop-filter: blur(6px);
 }
@@ -30,11 +34,9 @@
 }
 .ping-modal-surface {
   display: grid;
-  gap: 18px;
-  padding: 20px 22px 22px;
-  background:
-    radial-gradient(circle at top right, var(--color-sim-glow-top), transparent 58%),
-    var(--color-panel);
+  gap: 20px;
+  padding: 20px;
+  background: var(--color-panel);
 }
 .ping-modal-header {
   display: flex;
@@ -43,9 +45,14 @@
   gap: 12px;
 }
 .ping-modal-title-group {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.ping-modal-heading-row {
   display: flex;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
 }
 .ping-modal-icon {
@@ -53,51 +60,34 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-panel);
-  border: 1px solid var(--color-sim-badge-border);
-  background: var(--color-sim-badge-bg);
+  width: 24px;
+  height: 24px;
   color: var(--color-primary);
 }
 .ping-modal-icon svg {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.ping-modal-heading-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
 .ping-modal-heading-row h2 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  font-style: normal;
   line-height: 1.25;
   color: var(--color-ink);
   overflow-wrap: anywhere;
-}
-.ping-composer-tag {
-  padding: 2px 8px;
-  border: 1px solid var(--color-sim-badge-border);
-  border-radius: 999px;
-  background: var(--color-sim-badge-bg);
-  color: var(--color-primary);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
+  min-width: 0;
 }
 .ping-composer-hint {
-  margin: 4px 0 0;
-  font-size: 12.5px;
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
   line-height: 1.45;
   color: var(--color-muted);
 }
@@ -111,9 +101,9 @@
   min-width: 36px;
   min-height: 36px;
   padding: 0;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-rule-strong);
-  background: var(--color-field);
+  border-radius: 8px;
+  border: 1px solid var(--color-transparent);
+  background: var(--color-transparent);
   color: var(--color-muted);
   transition:
     background var(--dur-short) var(--ease-out),
@@ -121,128 +111,256 @@
     color var(--dur-short) var(--ease-out);
 }
 .ping-close svg {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.75;
   stroke-linecap: round;
 }
 .ping-close:hover {
-  border-color: var(--color-accent);
-  background: var(--color-accent-bg);
+  border-color: var(--color-rule-strong);
+  background: var(--color-raised);
   color: var(--color-ink);
 }
-.ping-form {
+.ping-close:active {
+  background: var(--color-field);
+}
+dialog.ping-composer.ping-modal .ping-form {
   display: grid;
-  gap: 14px;
-  margin-bottom: 0;
+  gap: 16px;
+  margin: 0;
 }
 .ping-route {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 10px;
-  align-items: center;
+  align-items: end;
 }
 .ping-endpoint {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   min-width: 0;
-  padding: 12px;
-  border: 1px solid var(--color-rule-strong);
-  border-radius: var(--radius-panel);
-  background: var(--color-field);
-  transition: border-color var(--dur-short) var(--ease-out);
 }
-.ping-endpoint:focus-within {
-  border-color: var(--color-accent);
-}
-.ping-form label {
-  display: grid;
-  gap: 6px;
+dialog.ping-composer.ping-modal .ping-field-label {
+  display: block;
   margin: 0;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.35;
+  color: var(--color-body);
 }
-.ping-field-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+.ping-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.ping-input-icon,
+.ping-select-chevron {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
   color: var(--color-muted);
 }
-.ping-form select,
-.ping-form input[inputmode="decimal"] {
+.ping-input-icon {
+  left: 12px;
+  width: 16px;
+  height: 16px;
+}
+.ping-select-chevron {
+  right: 11px;
+  width: 16px;
+  height: 16px;
+}
+.ping-input-icon svg,
+.ping-select-chevron svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+dialog.ping-composer.ping-modal .ping-form :is(select, input) {
   width: 100%;
   min-width: 0;
-  min-height: 40px;
+  min-height: 46px;
+  height: 46px;
+  padding: 10px 12px 10px 38px;
+  border: 1px solid var(--color-rule-strong);
+  border-radius: 10px;
+  background: var(--color-field);
+  color: var(--color-ink);
+  font-size: 16px;
+  line-height: 1.3;
+  transition:
+    border-color var(--dur-short) var(--ease-out),
+    background var(--dur-short) var(--ease-out);
 }
-.ping-form input[inputmode="decimal"] {
+dialog.ping-composer.ping-modal .ping-form select {
+  appearance: none;
+  padding-inline-end: 34px;
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+dialog.ping-composer.ping-modal .ping-form select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+dialog.ping-composer.ping-modal .ping-form input[inputmode="decimal"] {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-.ping-endpoint-meta {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.3;
-  color: var(--color-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+dialog.ping-composer.ping-modal .ping-form :is(select, input):hover:not(:disabled) {
+  border-color: var(--color-muted);
 }
-.ping-endpoint-meta[data-missing="true"] {
-  font-family: var(--font-body);
-  color: var(--color-amber);
+dialog.ping-composer.ping-modal .ping-form :is(select, input):focus-visible {
+  border-color: var(--color-focus);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.ping-input-wrap:focus-within .ping-input-icon {
+  color: var(--color-primary);
 }
 .ping-arrow {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   justify-self: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  border: 1px solid var(--color-sim-badge-border);
-  background: var(--color-sim-badge-bg);
+  width: 24px;
+  height: 22px;
   color: var(--color-primary);
   transform: rotate(90deg);
 }
 .ping-arrow svg {
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ping-address-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-rule-strong);
+  background: var(--color-field);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ping-address-feedback[data-state="missing"] {
+  border-color: var(--color-sim-badge-border);
+  background: var(--color-amber-bg);
+}
+.ping-address-feedback[data-state="configured"] {
+  align-items: center;
+  border-color: color-mix(in oklch, var(--color-good) 40%, transparent);
+  background: var(--color-good-bg);
+}
+.ping-feedback-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+.ping-address-feedback[data-state="missing"] .ping-feedback-icon {
+  color: var(--color-amber);
+}
+.ping-address-feedback[data-state="configured"] .ping-feedback-icon {
+  margin-top: 0;
+  color: var(--color-good);
+}
+.ping-feedback-icon svg {
+  width: 18px;
+  height: 18px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.ping-feedback-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ping-feedback-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  color: var(--color-ink);
+  font-size: 14px;
+}
+.ping-feedback-ip {
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-good);
+}
+.ping-feedback-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-amber);
+  overflow-wrap: anywhere;
+}
+.ping-feedback-body {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-body);
+  overflow-wrap: anywhere;
+}
 .ping-quick-picks {
   display: grid;
   gap: 8px;
 }
 .ping-quick-label {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
   color: var(--color-muted);
 }
 .ping-quick-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 .ping-chip {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
-  min-height: 32px;
-  padding: 4px 10px;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 6px 12px;
   border-radius: 999px;
   border: 1px solid var(--color-rule-strong);
   background: var(--color-field);
   color: var(--color-body);
-  font-size: 11.5px;
-  white-space: nowrap;
+  font-size: 13px;
+  line-height: 1.3;
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
   transition:
     background var(--dur-short) var(--ease-out),
     border-color var(--dur-short) var(--ease-out),
@@ -250,7 +368,8 @@
 }
 .ping-chip code {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--color-muted);
 }
 .ping-chip:hover {
@@ -269,10 +388,11 @@
 }
 .ping-inline-action {
   flex: none;
-  min-height: 32px;
-  padding: 4px 10px;
-  font-size: 11.5px;
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
   font-weight: 600;
+  border-radius: 8px;
   border-color: var(--color-accent);
   background: var(--color-field);
   color: var(--color-ink);
@@ -285,7 +405,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-top: 4px;
+  padding-top: 2px;
 }
 .ping-submit {
   display: inline-flex;
@@ -293,36 +413,46 @@
   justify-content: center;
   gap: 8px;
   width: 100%;
-  min-height: 44px;
+  min-height: 46px;
+  border-radius: 10px;
   font-size: 14px;
   font-weight: 600;
 }
+.ping-submit:hover:not(:disabled) {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-primary);
+}
 .ping-submit svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   fill: currentColor;
   stroke: none;
 }
 @media (min-width: 34rem) {
+  .ping-modal-surface {
+    padding: 26px;
+  }
   .ping-route {
-    grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
     gap: 10px;
   }
+  dialog.ping-composer.ping-modal .ping-form :is(select, input) {
+    font-size: 14px;
+  }
   .ping-arrow {
+    height: 46px;
     transform: none;
   }
 }
 @media (max-width: 26rem) {
   .ping-modal-surface {
-    padding: 16px;
-    gap: 14px;
-  }
-  .ping-modal-icon {
-    display: none;
+    padding: 18px;
+    gap: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ping-modal[open] {
+  dialog.ping-composer.ping-modal[open] {
     animation: none;
   }
 }

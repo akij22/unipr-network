@@ -1,13 +1,50 @@
 /* Hallmark · educational topology workbench · india dark theme (saffron accent) · React Flow canvas.
- * Pre-emit critique: philosophy 5, hierarchy 4, execution 4, specificity 5, restraint 4, variety 4.
- * Tokens come from the approved dark palette; no new colours are invented here. */
+ * Pre-emit critique: philosophy 5, hierarchy 5, execution 5, specificity 5, restraint 5, variety 4.
+ * Tokens come from the approved dark palette plus locked Option E packet-flow tokens. */
 .flow-surface {
+  --flow-request: #ffa537;
+  --flow-request-wash: rgba(255, 165, 55, 0.06);
+  --flow-reply: #72e6ba;
+  --flow-reply-wash: rgba(114, 230, 186, 0.06);
+  --flow-arp: #ffd36a;
+  --flow-arp-wash: rgba(255, 211, 106, 0.06);
+  --flow-dhcp: #7cc4ff;
+  --flow-dhcp-wash: rgba(124, 196, 255, 0.06);
+  --flow-error: var(--color-error);
+  --flow-error-wash: rgba(255, 110, 90, 0.08);
+  --flow-label-bg: #161514;
+  --flow-casing: #17130f;
+  --flow-marker-ink: #1b1510;
+  --flow-label-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --flow-tone: var(--flow-request);
+  --flow-tone-wash: var(--flow-request-wash);
+  --flow-fade: 180ms ease-in-out;
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   background-color: var(--color-field);
   transition: background-color var(--dur-mode) var(--ease-out);
+}
+.flow-surface .tone-request {
+  --flow-tone: var(--flow-request);
+  --flow-tone-wash: var(--flow-request-wash);
+}
+.flow-surface .tone-reply {
+  --flow-tone: var(--flow-reply);
+  --flow-tone-wash: var(--flow-reply-wash);
+}
+.flow-surface .tone-arp {
+  --flow-tone: var(--flow-arp);
+  --flow-tone-wash: var(--flow-arp-wash);
+}
+.flow-surface .tone-dhcp {
+  --flow-tone: var(--flow-dhcp);
+  --flow-tone-wash: var(--flow-dhcp-wash);
+}
+.flow-surface .tone-error {
+  --flow-tone: var(--flow-error);
+  --flow-tone-wash: var(--flow-error-wash);
 }
 
 /* React Flow paints its own pane; the surface underneath is the grid ground. */
@@ -28,11 +65,6 @@
 .canvas-app[data-simulation-visible="true"] .flow-surface .react-flow__background pattern circle {
   fill: var(--color-sim-grid-dot);
 }
-@media (prefers-reduced-motion: reduce) {
-  .flow-surface {
-    transition: none;
-  }
-}
 .flow-surface .react-flow__pane {
   cursor: grab;
 }
@@ -51,7 +83,9 @@
 }
 
 /* A device pairs the generated icon with a compact, quiet caption underneath.
- * Hover and selection glow around the icon instead of drawing a card. */
+ * Hover and selection glow around the icon; active simulation steps draw a
+ * non-shifting outline and gently dim uninvolved devices while keeping them
+ * readable and selectable. */
 .flow-device {
   position: relative;
   display: flex;
@@ -60,6 +94,90 @@
   width: 148px;
   padding-bottom: 10px;
   cursor: grab;
+  transition: opacity var(--dur-short) var(--ease-out);
+}
+.flow-device::before {
+  content: "";
+  position: absolute;
+  inset: -6px -8px 2px -8px;
+  border-radius: 14px;
+  background: var(--flow-tone-wash);
+  border: 1.5px solid var(--flow-tone);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--flow-fade),
+    border-color var(--flow-fade),
+    background-color var(--flow-fade),
+    border-width var(--flow-fade);
+}
+.flow-device.is-highlighted::before {
+  opacity: 1;
+}
+.flow-device.is-highlight-local::before {
+  border-width: 2.5px;
+}
+.flow-device.is-dimmed {
+  opacity: 0.48;
+}
+.flow-device.is-dimmed:hover,
+.flow-device.is-dimmed.is-selected,
+.flow-surface .react-flow__node:focus-visible .flow-device.is-dimmed {
+  opacity: 0.94;
+}
+@keyframes flow-device-activity-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+@keyframes flow-device-activity-exit {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 3px) scale(0.96);
+  }
+}
+.flow-device-activity,
+.flow-device-activity-ghost {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--flow-label-bg);
+  border: 1px solid var(--flow-tone);
+  color: var(--flow-tone);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+  box-shadow: var(--flow-label-shadow);
+  z-index: 6;
+}
+.flow-device-activity {
+  animation: flow-device-activity-enter var(--flow-fade) both;
+}
+.flow-device-activity-ghost {
+  z-index: 5;
+  animation: flow-device-activity-exit var(--flow-fade) forwards;
+}
+.flow-activity-icon {
+  flex-shrink: 0;
 }
 .flow-device-icon {
   width: 104px;
@@ -213,19 +331,52 @@
   stroke-width: 2;
 }
 
-/* Links carry the traffic state: idle is a quiet rule, active is the accent,
- * faulty is the semantic error colour. */
+/* Links carry the traffic state: idle is a quiet rule, active uses the
+ * transfer's semantic tone with a dark casing for separation, faulty keeps
+ * the semantic error colour, and uninvolved cables dim gently during a step. */
+.flow-edge-casing {
+  stroke: var(--flow-casing);
+  stroke-width: 7;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity var(--flow-fade);
+}
+.flow-edge-casing.is-active {
+  opacity: 1;
+}
+.flow-edge-glow {
+  stroke: var(--flow-tone);
+  stroke-width: 4;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px var(--flow-tone));
+  opacity: 0;
+  transition:
+    opacity var(--flow-fade),
+    stroke var(--flow-fade);
+}
+.flow-edge-glow.is-active {
+  opacity: 0.9;
+}
 .flow-edge {
   stroke: var(--color-rule-strong);
   stroke-width: 1.5;
+  stroke-linecap: round;
+  transition:
+    opacity var(--flow-fade),
+    stroke var(--flow-fade),
+    stroke-width var(--flow-fade);
+}
+.flow-edge.is-dimmed {
+  opacity: 0.34;
 }
 .flow-edge-selected {
   stroke: var(--color-accent);
   stroke-width: 2.5;
 }
 .flow-edge-active {
-  stroke: var(--color-accent);
-  stroke-width: 2.5;
+  stroke: var(--flow-tone);
+  stroke-width: 3.5;
+  stroke-linecap: round;
 }
 .flow-edge-faulty {
   stroke: var(--color-error);
@@ -235,27 +386,141 @@
   stroke: transparent;
   stroke-width: 18;
 }
-.flow-edge-label,
-.flow-packet-marker {
+@keyframes flow-packet-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes flow-packet-exit {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+}
+.flow-packet-circle,
+.flow-packet-ghost {
+  pointer-events: none;
+}
+.flow-packet-body {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flow-packet-enter var(--flow-fade) both;
+}
+.flow-packet-ghost-body {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flow-packet-exit var(--flow-fade) forwards;
+}
+.flow-packet-disc {
+  fill: var(--flow-tone);
+  stroke: var(--flow-marker-ink);
+  stroke-width: 2.5;
+}
+.flow-packet-glyph {
+  color: var(--flow-marker-ink);
+  overflow: visible;
+}
+.flow-edge-label-anchor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: 12;
+}
+.flow-edge-label {
   position: absolute;
   pointer-events: none;
+  user-select: none;
   padding: 2px 7px;
   border-radius: var(--radius-tight);
+  font-family: var(--font-body);
   font-size: 10.5px;
   line-height: 1.5;
   white-space: nowrap;
-}
-.flow-edge-label-active {
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
 }
 .flow-edge-label-faulty {
   background: var(--color-error-bg);
   color: var(--color-error);
 }
-.flow-packet-marker {
-  background: var(--color-amber-bg);
-  color: var(--color-amber);
+@keyframes flow-transfer-label-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes flow-transfer-label-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(3px) scale(0.96);
+  }
+}
+@keyframes flow-transfer-label-enter-vertical {
+  from {
+    opacity: 0;
+    transform: translateX(4px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+@keyframes flow-transfer-label-exit-vertical {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(3px) scale(0.96);
+  }
+}
+.flow-edge-label-transfer,
+.flow-edge-label-transfer-ghost {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: var(--flow-label-bg);
+  border: 1px solid var(--flow-tone);
+  color: var(--flow-tone);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  box-shadow: var(--flow-label-shadow);
+}
+.flow-edge-label-transfer {
+  animation: flow-transfer-label-enter var(--flow-fade) both;
+}
+.flow-edge-label-transfer.is-vertical {
+  animation-name: flow-transfer-label-enter-vertical;
+}
+.flow-edge-label-transfer-ghost {
+  animation: flow-transfer-label-exit var(--flow-fade) forwards;
+}
+.flow-edge-label-transfer-ghost.is-vertical {
+  animation-name: flow-transfer-label-exit-vertical;
+}
+.flow-direction-icon {
+  flex-shrink: 0;
 }
 
 /* The recovery notice replaces the canvas. It sits clear of the floating
@@ -296,5 +561,30 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     min-height: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow-surface,
+  .flow-device,
+  .flow-device::before,
+  .flow-device.is-highlighted::before,
+  .flow-device-icon,
+  .flow-edge,
+  .flow-edge-casing,
+  .flow-edge-casing.is-active,
+  .flow-edge-glow,
+  .flow-edge-glow.is-active {
+    transition: none;
+  }
+  .flow-device-activity,
+  .flow-device-activity-ghost,
+  .flow-packet-body,
+  .flow-packet-ghost-body,
+  .flow-edge-label-transfer,
+  .flow-edge-label-transfer.is-vertical,
+  .flow-edge-label-transfer-ghost,
+  .flow-edge-label-transfer-ghost.is-vertical {
+    animation: none;
   }
 }

@@ -1,5 +1,6 @@
 import { Component, lazy, Suspense, type ReactNode } from "react";
 import type { AppController } from "../../app/types";
+import type { FlowDevice, FlowView } from "./flow/flow-view";
 const Scene = lazy(() =>
   import("./NetworkScene").then((m) => ({ default: m.NetworkScene })),
 );
@@ -20,7 +21,11 @@ class SceneBoundary extends Component<
   }
 }
 export class SceneRecovery extends Component<
-  { controller: AppController; onHostActivate?: (id: string) => void },
+  {
+    controller: AppController;
+    onHostActivate?: (id: string) => void;
+    renderOverlay?: (devices: FlowDevice[], links: FlowView["links"]) => ReactNode;
+  },
   { failed: boolean; generation: number }
 > {
   state = { failed: false, generation: 0 };
@@ -71,6 +76,7 @@ export class SceneRecovery extends Component<
             controller={this.props.controller}
             onContextLost={this.fail}
             onHostActivate={this.props.onHostActivate}
+            renderOverlay={this.props.renderOverlay}
           />
         </Suspense>
       </SceneBoundary>

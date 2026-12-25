@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Toaster } from "@/components/ui/sonner";
 import { useWorkspaceActions, type WorkspaceActions } from "./use-workspace-actions";
@@ -19,6 +19,8 @@ import { PacketInspector } from "../features/simulation/PacketInspector";
 import { HostTerminals } from "../features/simulation/HostTerminals";
 import { SaveNetwork } from "../features/saved-networks/SaveNetwork";
 import { SavedNetworks } from "../features/saved-networks/SavedNetworks";
+import { observeTopologyNetworks } from "../features/networks/observe-networks";
+import { NetworksCanvasOverlay } from "../features/networks/NetworksCanvasOverlay";
 
 function restoreFocus(target: () => HTMLElement | null | undefined) {
   requestAnimationFrame(() => {
@@ -45,6 +47,22 @@ export function App({ controller, renderActions }: {
   const actions = useWorkspaceActions(controller);
   const { catalog, save, networks, ping, setCatalog, setSave, setNetworks } = actions;
   const [inspecting, setInspecting] = useState<"packet" | "device">("device");
+  const [networksOpen, setNetworksOpen] = useState(false);
+  const networkAnalysis = useMemo(
+    () =>
+      observeTopologyNetworks(
+        state.document,
+        state.runtimeReady ? state.projection : null,
+      ),
+    [
+      state.document.network,
+      state.document.layout,
+      state.runtimeReady ? state.projection : null,
+    ],
+  );
+  const toggleNetworks = () => {
+    setNetworksOpen((open) => !open);
+  };
   const [terminal, setTerminal] = useState<{
     epoch: number;
     hostId: string | null;
@@ -179,7 +197,16 @@ export function App({ controller, renderActions }: {
       data-terminal-expanded={terminalExpanded}
     >
       <div className="top-chrome">
-        {renderActions ? renderActions(actions) : <WorkspaceMenu controller={controller} actions={actions} />}
+        {renderActions ? (
+          renderActions(actions)
+        ) : (
+          <WorkspaceMenu
+            controller={controller}
+            actions={actions}
+            networksOpen={networksOpen}
+            onToggleNetworks={toggleNetworks}
+          />
+        )}
         {/* The playback row belongs to a started operation: a running or
           retained simulation history shows it; topology editing does not. */}
         {packetActive && <SimulationControls controller={controller} />}
@@ -219,6 +246,16 @@ export function App({ controller, renderActions }: {
                 hostId,
                 expanded: terminalExpanded,
               })}
+              renderOverlay={
+                networksOpen
+                  ? (flowDevices) => (
+                      <NetworksCanvasOverlay
+                        analysis={networkAnalysis}
+                        devices={flowDevices}
+                      />
+                    )
+                  : undefined
+              }
             />
             <EventSummary controller={controller} />
           </div>
@@ -255,6 +292,30 @@ export function App({ controller, renderActions }: {
               <DeviceInspector controller={controller} />
             ) : null}
           </div>
+          <button
+            type="button"
+            className="networks-canvas-toggle"
+            data-networks-trigger="canvas"
+            aria-pressed={networksOpen}
+            onClick={toggleNetworks}
+          >
+            <svg
+              className="networks-canvas-toggle-icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M12 3 3 8l9 5 9-5-9-5Z" />
+              <path d="M3 13l9 5 9-5" />
+              <path d="M3 17.5 12 22l9-4.5" />
+            </svg>
+            <span className="networks-canvas-toggle-label">
+              Highlight networks
+            </span>
+            <span className="networks-count-pill">
+              {networkAnalysis.networks.length}
+            </span>
+          </button>
           <HostTerminals
             key={state.viewEpoch}
             controller={controller}
