@@ -12,6 +12,7 @@ import "./styles/flow.css";
 import "./styles/terminals.css";
 import "./styles/device-inspector.css";
 import "./styles/tour.css";
+import "./styles/networks.css";
 const worker = new Worker(
   new URL("./runtime/simulation.worker.ts", import.meta.url),
   { type: "module" },

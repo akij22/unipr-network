@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   applyNodeChanges,
   Background,
@@ -22,6 +22,7 @@ import type { AppController } from "../../../app/types";
 import { useApp } from "../../../app/use-app";
 import { DeviceNode } from "./DeviceNode";
 import { TopologyEdge, type TopologyEdgeData } from "./TopologyEdge";
+import { FlowTransitionContext } from "./flow-transitions";
 import {
   FLOW_SCALE,
   MIN_ZOOM,
@@ -31,6 +32,7 @@ import {
   viewToViewport,
   viewportToView,
   type FlowDevice,
+  type FlowView,
 } from "./flow-view";
 
 type FlowNode = Node<FlowDevice, "device">;
@@ -44,11 +46,13 @@ export function NetworkFlow({
   onReady,
   onError,
   onHostActivate,
+  renderOverlay,
 }: {
   controller: AppController;
   onReady: () => void;
   onError: (cause: unknown) => void;
   onHostActivate?: (id: string) => void;
+  renderOverlay?: (devices: FlowDevice[], links: FlowView["links"]) => ReactNode;
 }) {
   return (
     <ReactFlowProvider>
@@ -57,6 +61,7 @@ export function NetworkFlow({
         onReady={onReady}
         onError={onError}
         onHostActivate={onHostActivate}
+        renderOverlay={renderOverlay}
       />
     </ReactFlowProvider>
   );
@@ -67,17 +72,37 @@ function FlowCanvas({
   onReady,
   onError,
   onHostActivate,
+  renderOverlay,
 }: {
   controller: AppController;
   onReady: () => void;
   onError: (cause: unknown) => void;
   onHostActivate?: (id: string) => void;
+  renderOverlay?: (devices: FlowDevice[], links: FlowView["links"]) => ReactNode;
 }) {
   const state = useApp(controller);
   const flow = useReactFlow<FlowNode, FlowEdge>();
   const [ready, setReady] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false,
+  );
   const restoredFor = useRef<string | null>(null);
   const nodesInitialized = useNodesInitialized();
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    setReducedMotion(query.matches);
+    const update = (event: MediaQueryListEvent) => setReducedMotion(event.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  const animateTransfer = state.playing && !reducedMotion;
 
   const view = useMemo(
     () =>
@@ -94,6 +119,14 @@ function FlowCanvas({
       state.selection,
       state.issue,
     ],
+  );
+
+  const transitionContext = useMemo(
+    () => ({
+      hasEvent: view.eventKey !== null,
+      reducedMotion,
+    }),
+    [view.eventKey, reducedMotion],
   );
 
   const projectedNodes = useMemo<FlowNode[]>(
@@ -135,12 +168,15 @@ function FlowCanvas({
         deletable: false,
         focusable: true,
         reconnectable: false,
+        zIndex: link.active ? 10 : link.faulty ? 8 : link.selected ? 5 : 0,
         data: {
           link,
           packets: view.packets.filter((p) => p.linkId === link.id),
+          eventKey: view.eventKey,
+          animateTransfer,
         },
       })),
-    [view.links, view.packets],
+    [view.links, view.packets, view.eventKey, animateTransfer],
   );
 
   const handleInit: OnInit<FlowNode, FlowEdge> = useCallback(
@@ -281,7 +317,8 @@ function FlowCanvas({
         if (id && flow.getNode(id)?.data.kind === "host") onHostActivate?.(id);
       }}
     >
-      <ReactFlow<FlowNode, FlowEdge>
+      <FlowTransitionContext.Provider value={transitionContext}>
+        <ReactFlow<FlowNode, FlowEdge>
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
@@ -329,7 +366,12 @@ function FlowCanvas({
           size={1}
           color="var(--color-rule-strong)"
         />
-      </ReactFlow>
+        {renderOverlay?.(
+          nodes.map((n) => ({ ...n.data, x: n.position.x, y: n.position.y })),
+          view.links,
+        )}
+        </ReactFlow>
+      </FlowTransitionContext.Provider>
     </div>
   );
 }

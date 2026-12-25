@@ -13,4 +13,12 @@ Use these scenarios to choose regression checks. Record actual runs with the dat
 
 For a cross-tab regression, keep a trace active in one tab while opening the same origin in another. Return to the first tab and seek beyond the in-memory cache. Check for missing history. Repeat playback after backgrounding the tab and compare event order and final state rather than elapsed wall time.
 
+## Packet flow on the canvas
+
+1. Run a routed ping through a switch with empty caches. During playback, follow the ARP exchange and ICMP echo request and reply. Check the highlighted cable and both endpoints against the current event. The packet should move once toward the receiving port even when the cable was drawn in the opposite direction.
+2. Pause on a transfer, then use Previous, Next and the timeline. Check that the marker stays still and the label identifies the protocol and direction. Repeat with reduced motion enabled. The observed packet and device tables should agree at the same step.
+3. Stop on a switch forwarding decision or a route lookup. Check that the processing device stands out without showing a packet in transit. Resume and verify that the next transfer follows the chosen link.
+4. Pan, zoom and move a device. Check that the marker follows the cable and leaves the connection handles usable. Reset the network and verify that simulation highlights clear while cables and layout remain.
+5. Connect two hosts on the same subnet with empty caches. Step from the local ARP request to its transmission and then to the receiving host. Check that the badges, cable and packet fade smoothly between steps without moving the devices. Reverse the sequence, advance rapidly and reset during a transition. No previous highlight should remain after the transition settles. With reduced motion enabled, each step should appear immediately.
+
 Historical evidence for [cable editing and keyboard deletion](drag-connections.md) and [theme checks](india-theme.md) applies only to the recorded scopes. See the [device matrix](device-matrix.md) for missing coverage.
