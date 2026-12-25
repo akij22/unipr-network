@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { OctagonXIcon } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { AppController } from "../../app/types";
 import { useApp } from "../../app/use-app";
 import { presentIssue } from "../../content/issues.en";
@@ -44,9 +46,11 @@ export function SaveNetwork({
         />
       </label>
       {s.issue && (
-        <p className="inline-error" role="alert">
-          {presentIssue(s.issue, s.document)}
-        </p>
+        <Alert variant="destructive">
+          <OctagonXIcon aria-hidden="true" />
+          <AlertTitle>Unable to save network</AlertTitle>
+          <AlertDescription>{presentIssue(s.issue, s.document)}</AlertDescription>
+        </Alert>
       )}
       <div className="row">
         <button

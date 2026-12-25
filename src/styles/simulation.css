@@ -267,31 +267,6 @@
   background: var(--color-accent-bg);
   color: var(--color-ink);
 }
-.ping-status-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: var(--radius-control);
-  border: 1px solid var(--color-rule-strong);
-  background: var(--color-field);
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--color-body);
-}
-.ping-status-banner[data-tone="warn"] {
-  border-color: var(--color-sim-badge-border);
-  background: var(--color-amber-bg);
-  color: var(--color-amber);
-}
-.ping-status-banner[data-tone="error"] {
-  border-color: var(--color-error);
-  background: var(--color-error-bg);
-  color: var(--color-error);
-}
 .ping-inline-action {
   flex: none;
   min-height: 32px;

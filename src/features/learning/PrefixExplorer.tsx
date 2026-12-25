@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { TriangleAlertIcon } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { analyzePrefix, formatIPv4, parseIPv4 } from "../../domain/ipv4";
 export function PrefixExplorer({
   initialIp = "192.168.1.10",
@@ -73,10 +75,14 @@ export function PrefixExplorer({
         </label>
       )}
       {!info ? (
-        <p role="alert">
-          Enter a valid IPv4 address and prefixes. The parent prefix must be no
-          more specific than the subnet.
-        </p>
+        <Alert variant="destructive" role="alert">
+          <TriangleAlertIcon aria-hidden="true" />
+          <AlertTitle>Invalid IPv4 or prefix</AlertTitle>
+          <AlertDescription>
+            Enter a valid IPv4 address and prefixes. The parent prefix must be no
+            more specific than the subnet.
+          </AlertDescription>
+        </Alert>
       ) : (
         <>
           <div

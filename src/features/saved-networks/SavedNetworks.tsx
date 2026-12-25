@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { OctagonXIcon } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import type { AppController } from "../../app/types";
 import { useApp } from "../../app/use-app";
 import { presentIssue } from "../../content/issues.en";
@@ -42,9 +44,11 @@ export function SavedNetworks({
         simulation state.
       </p>
       {s.issue && (
-        <p role="alert" className="inline-error">
-          {presentIssue(s.issue, s.document)}
-        </p>
+        <Alert variant="destructive">
+          <OctagonXIcon aria-hidden="true" />
+          <AlertTitle>Could not load saved networks</AlertTitle>
+          <AlertDescription>{presentIssue(s.issue, s.document)}</AlertDescription>
+        </Alert>
       )}
       {pending ? (
         <section>

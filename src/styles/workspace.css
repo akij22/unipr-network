@@ -383,18 +383,6 @@ html, body, #root {
   overflow: auto;
   margin: 0;
 }
-
-.canvas-app > .alert, .canvas-app > .notice {
-  position: absolute;
-  z-index: 30;
-  top: var(--overlay-top);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(600px, calc(100% - 2 * var(--overlay-gap)));
-  max-height: 35dvh;
-  overflow: auto;
-  margin: 0;
-}
 @media (max-width: 47.99rem) {
   .canvas-app { --playback-height: 92px; }
   .canvas-app .simulation-dock { row-gap: 4px; }

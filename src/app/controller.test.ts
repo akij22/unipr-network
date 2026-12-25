@@ -355,3 +355,26 @@ it("preserves pending endpoint selection when automatic cable configuration is r
   expect(app.getSnapshot().issue?.code).toBe("UNSUPPORTED_31_LINK");
   expect(app.getSnapshot()).toEqual({ ...before, issue: app.getSnapshot().issue });
 });
+
+it("rejects invalid ping input synchronously without toggling busy or re-emitting duplicate errors", async () => {
+  const app = make();
+  await app.dispatch({ type: "device.add", kind: "host" });
+  const events: Array<{ busy: boolean; issue: string | null }> = [];
+  const unsubscribe = app.subscribe(() => {
+    const snap = app.getSnapshot();
+    events.push({ busy: snap.busy, issue: snap.issue?.code ?? null });
+  });
+  await app.dispatch({
+    type: "simulation.start",
+    operation: { kind: "ping", sourceId: "host-1", destination: "" },
+  });
+  expect(events.some((e) => e.busy)).toBe(false);
+  expect(app.getSnapshot().issue?.code).toBe("INVALID_PING");
+  const countAfterFirst = events.length;
+  await app.dispatch({
+    type: "simulation.start",
+    operation: { kind: "ping", sourceId: "host-1", destination: "" },
+  });
+  expect(events.length).toBe(countAfterFirst);
+  unsubscribe();
+});
