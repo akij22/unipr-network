@@ -548,8 +548,7 @@ input[aria-invalid="true"] {
   line-height: 1.5;
 }
 .inspector .field-error {
-  margin: 0;
-  padding-inline: 2px;
+  margin: 4px 0 0;
   font-size: 12px;
   font-weight: 500;
 }
@@ -736,23 +735,6 @@ input[aria-invalid="true"] {
   font-size: 13px;
   color: var(--color-body);
   margin: 6px 0 12px;
-}
-.alert {
-  margin: 12px;
-  padding: 14px 18px;
-  border: 1px solid var(--color-error);
-  border-radius: var(--radius-control);
-  background: var(--color-error-bg);
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  justify-content: space-between;
-}
-.alert p {
-  margin-bottom: 0;
-}
-.alert strong {
-  color: var(--color-error);
 }
 .text-button {
   border: 0;

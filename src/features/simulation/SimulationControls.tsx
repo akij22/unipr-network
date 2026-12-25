@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { InfoIcon, OctagonXIcon, TriangleAlertIcon } from "lucide-react";
+import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import type { AppController, AppState } from "../../app/types";
 import { useApp } from "../../app/use-app";
 import { presentIssue } from "../../content/issues.en";
@@ -36,6 +38,9 @@ export function PingComposer({ controller, initiallyOpen = false, onClose }: {
   const finishClose = (submitted: boolean) => {
     if (closedRef.current) return;
     closedRef.current = true;
+    if (!submitted && controller.getSnapshot().issue?.code === "INVALID_PING") {
+      void controller.dispatch({ type: "issue.clear" });
+    }
     onClose?.(submitted);
   };
 
@@ -299,40 +304,56 @@ export function PingComposer({ controller, initiallyOpen = false, onClose }: {
           )}
 
           {!hosts.length && (
-            <p className="ping-status-banner" data-tone="info">
-              Add at least one host to the canvas to send a packet.
-            </p>
+            <Alert variant="info">
+              <InfoIcon aria-hidden="true" />
+              <AlertDescription>
+                Add at least one host to the canvas to send a packet.
+              </AlertDescription>
+            </Alert>
           )}
 
           {rewound && (
-            <div className="ping-status-banner" data-tone="warn">
-              <span>You are viewing an earlier step. Return to the latest event to start a new ping.</span>
-              <button
-                type="button"
-                className="ping-inline-action"
-                disabled={s.busy}
-                onClick={() =>
-                  void controller.dispatch({
-                    type: "simulation.seek",
-                    index: p.frontier,
-                  })
-                }
-              >
-                Jump to latest step
-              </button>
-            </div>
+            <Alert variant="warning">
+              <div className="unipr-alert-body">
+                <TriangleAlertIcon aria-hidden="true" />
+                <AlertDescription>
+                  You are viewing an earlier step. Return to the latest event to start a new ping.
+                </AlertDescription>
+              </div>
+              <AlertAction>
+                <button
+                  type="button"
+                  className="ping-inline-action"
+                  disabled={s.busy}
+                  onClick={() =>
+                    void controller.dispatch({
+                      type: "simulation.seek",
+                      index: p.frontier,
+                    })
+                  }
+                >
+                  Jump to latest step
+                </button>
+              </AlertAction>
+            </Alert>
           )}
 
           {activeSimulation && (
-            <p className="ping-status-banner" data-tone="info">
-              A simulation is already active. Finish or cancel it before starting a new ping.
-            </p>
+            <Alert variant="info">
+              <InfoIcon aria-hidden="true" />
+              <AlertDescription>
+                A simulation is already active. Finish or cancel it before starting a new ping.
+              </AlertDescription>
+            </Alert>
           )}
 
           {s.issue && !duplicateNoAddress && (
-            <p className="ping-status-banner" data-tone="error" role="alert">
-              {presentIssue(s.issue, s.document)}
-            </p>
+            <Alert variant="destructive">
+              <OctagonXIcon aria-hidden="true" />
+              <AlertDescription>
+                {presentIssue(s.issue, s.document)}
+              </AlertDescription>
+            </Alert>
           )}
 
           <div className="ping-actions">

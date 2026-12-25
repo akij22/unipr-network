@@ -3,5 +3,10 @@
   "references": [
     { "path": "./tsconfig.domain.json" },
     { "path": "./tsconfig.app.json" }
-  ]
+  ],
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  }
 }

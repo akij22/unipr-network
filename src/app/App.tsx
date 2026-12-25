@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import { useWorkspaceActions, type WorkspaceActions } from "./use-workspace-actions";
 import { WorkspaceMenu } from "./WorkspaceMenu";
 import type { AppController } from "./types";
@@ -82,6 +84,71 @@ export function App({ controller, renderActions }: {
   };
   const packetActive = state.projection.operationId !== null,
     deviceActive = state.selection?.kind === "device";
+  const modalOpen = save || networks || ping;
+  const activeIssueRef = useRef(state.issue);
+  activeIssueRef.current = state.issue;
+  const activeNoticeRef = useRef(state.notice);
+  activeNoticeRef.current = state.notice;
+
+  useEffect(() => {
+    const toastId = "unipr-app-issue";
+    const issue = state.issue;
+    if (!issue || modalOpen) {
+      toast.dismiss(toastId);
+      return;
+    }
+    const title =
+      issue.category === "network"
+        ? "Communication stopped"
+        : issue.category === "input"
+          ? "Check your configuration"
+          : "Action needs attention";
+    const description = (
+      <div role="alert">{presentIssue(issue, state.document)}</div>
+    );
+    const clearIfCurrent = () => {
+      if (activeIssueRef.current === issue) {
+        void controller.dispatch({ type: "issue.clear" });
+      }
+    };
+    const options = {
+      id: toastId,
+      description,
+      duration: 9000,
+      action: {
+        label: "Dismiss",
+        onClick: clearIfCurrent,
+      },
+      onDismiss: clearIfCurrent,
+      onAutoClose: clearIfCurrent,
+    };
+    if (issue.category === "input") {
+      toast.warning(title, options);
+    } else {
+      toast.error(title, options);
+    }
+  }, [controller, modalOpen, state.document, state.issue]);
+
+  useEffect(() => {
+    const toastId = "unipr-app-notice";
+    const notice = state.notice;
+    if (!notice || modalOpen) {
+      toast.dismiss(toastId);
+      return;
+    }
+    const clearIfCurrent = () => {
+      if (activeNoticeRef.current === notice) {
+        void controller.dispatch({ type: "issue.clear" });
+      }
+    };
+    toast.success(notice, {
+      id: toastId,
+      duration: 4500,
+      closeButton: true,
+      onDismiss: clearIfCurrent,
+      onAutoClose: clearIfCurrent,
+    });
+  }, [controller, modalOpen, state.notice]);
   // Plain Backspace/Delete deletes the currently selected device or cable.
   // The controller owns removal (device removal also drops attached cables);
   // React Flow's own delete key stays disabled (deleteKeyCode={null}).
@@ -144,30 +211,7 @@ export function App({ controller, renderActions }: {
           retained simulation history shows it; topology editing does not. */}
         {packetActive && <SimulationControls controller={controller} />}
       </div>
-      {state.issue && !save && !networks && !ping && (
-        <div role="alert" className="alert">
-          <div>
-            <strong>
-              {state.issue.category === "network"
-                ? "Communication stopped"
-                : state.issue.category === "input"
-                  ? "Check your configuration"
-                  : "Action needs attention"}
-            </strong>
-            <p>{presentIssue(state.issue, state.document)}</p>
-          </div>
-          <button
-            onClick={() => void controller.dispatch({ type: "issue.clear" })}
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-      {state.notice && !save && !networks && !ping && (
-        <div role="status" className="notice">
-          {state.notice}
-        </div>
-      )}
+      <Toaster />
       {save && (
         <SaveNetwork controller={controller} onClose={() => setSave(false)} />
       )}{" "}

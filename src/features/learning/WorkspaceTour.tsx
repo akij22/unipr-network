@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
 
 const seenKey = "unipr.workspace-tour.v1";
 const lessons = [
@@ -19,7 +20,6 @@ function initialMode() {
 export function useWorkspaceTour() {
   const [mode, setMode] = useState(initialMode);
   const [step, setStep] = useState(0);
-  const [warning, setWarning] = useState(false);
   useEffect(() => {
     if (mode !== "open") return;
     function minimize(event: Event) {
@@ -40,7 +40,13 @@ export function useWorkspaceTour() {
     try {
       localStorage.setItem(seenKey, "seen");
     } catch {
-      setWarning(true);
+      toast.warning("Tour preference not saved", {
+        id: "unipr-tour-storage-warning",
+        description:
+          "This browser could not save your tour preference. Allow site storage to keep the tour closed on reload.",
+        duration: 7000,
+        closeButton: true,
+      });
     }
     document.querySelector<HTMLElement>('[data-menu="help"]')?.focus();
   }
@@ -75,11 +81,6 @@ export function useWorkspaceTour() {
         </button>
       </div>
     </section>
-  ) : warning ? (
-    <div role="status" className="workspace-tour">
-      This browser could not save your tour preference. Allow site storage to keep the tour closed on reload.
-      <button onClick={() => setWarning(false)}>Dismiss</button>
-    </div>
   ) : null;
   return { panel, replay };
 }

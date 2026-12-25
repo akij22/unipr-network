@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, useSyncExternalStore } from "react";
+import { AlertCircleIcon } from "lucide-react";
 import type { AppController } from "../../app/types";
 import type { Device } from "../../domain/types";
 import { useApp } from "../../app/use-app";
@@ -674,7 +675,8 @@ function DeviceForm({
 function FieldError({ id, message }: { id: string; message?: string }) {
   return message ? (
     <p id={id} className="field-error" aria-live="polite">
-      {message}
+      <AlertCircleIcon aria-hidden="true" />
+      <span>{message}</span>
     </p>
   ) : null;
 }

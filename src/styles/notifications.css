@@ -1,0 +1,510 @@
+/* Hallmark · component: toast + alert notifications · genre: modern-minimal · theme: india-dark
+ * states: default · hover · focus · active · info · warning · error · success · reduced-motion */
+
+@keyframes unipr-alert-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ── Inline & contextual shadcn/ui Alert ─────────────────────────────────── */
+
+[data-slot="alert"].unipr-alert {
+  position: relative;
+  display: grid;
+  width: 100%;
+  align-items: start;
+  gap: 3px 11px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--color-rule-strong);
+  background: color-mix(in oklch, var(--color-panel) 90%, transparent);
+  color: var(--color-body);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.5;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 24px -18px rgba(0, 0, 0, 0.8);
+  animation: unipr-alert-enter 220ms var(--ease-out) both;
+}
+
+.protocol-dialog > [data-slot="alert"].unipr-alert,
+.prefix-explorer > [data-slot="alert"].unipr-alert {
+  margin-block: 12px;
+}
+
+[data-slot="alert"].unipr-alert:has(> svg) {
+  grid-template-columns: 16px minmax(0, 1fr);
+}
+
+[data-slot="alert"].unipr-alert > svg {
+  grid-column: 1;
+  grid-row: 1;
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+[data-slot="alert"].unipr-alert:has([data-slot="alert-action"]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  padding-right: 14px;
+}
+
+[data-slot="alert"].unipr-alert:has([data-slot="alert-action"]) .unipr-alert-body {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: start;
+  gap: 2px 10px;
+  flex: 1 1 210px;
+  min-width: 0;
+}
+
+[data-slot="alert"].unipr-alert:has([data-slot="alert-action"]) .unipr-alert-body > svg {
+  grid-column: 1;
+  grid-row: 1;
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+[data-slot="alert"].unipr-alert [data-slot="alert-title"] {
+  grid-column: 2;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-ink);
+  margin: 0;
+}
+
+[data-slot="alert"].unipr-alert [data-slot="alert-description"] {
+  grid-column: 2;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--color-body);
+  margin: 0;
+}
+
+[data-slot="alert"].unipr-alert:not(:has(> svg)):not(:has(.unipr-alert-body)) [data-slot="alert-title"],
+[data-slot="alert"].unipr-alert:not(:has(> svg)):not(:has(.unipr-alert-body)) [data-slot="alert-description"] {
+  grid-column: 1;
+}
+
+[data-slot="alert"].unipr-alert [data-slot="alert-description"] p {
+  margin: 0;
+}
+
+[data-slot="alert"].unipr-alert [data-slot="alert-action"] {
+  position: static;
+  flex: none;
+}
+
+/* Semantic Alert variants */
+
+[data-slot="alert"].unipr-alert--default,
+[data-slot="alert"].unipr-alert--info {
+  border-color: color-mix(in oklch, var(--color-rule-strong) 85%, var(--color-ink) 15%);
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--color-raised) 70%, var(--color-field) 30%),
+    color-mix(in oklch, var(--color-panel) 92%, var(--color-field) 8%)
+  );
+}
+
+[data-slot="alert"].unipr-alert--info > svg,
+[data-slot="alert"].unipr-alert--info .unipr-alert-body > svg {
+  color: var(--color-accent);
+}
+
+[data-slot="alert"].unipr-alert--warning {
+  border-color: color-mix(in oklch, var(--color-amber) 42%, var(--color-rule-strong));
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--color-amber-bg) 82%, var(--color-panel)),
+    color-mix(in oklch, var(--color-amber-bg) 52%, var(--color-panel))
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-amber) 14%, transparent),
+    0 12px 26px -18px rgba(0, 0, 0, 0.85);
+}
+
+[data-slot="alert"].unipr-alert--warning > svg,
+[data-slot="alert"].unipr-alert--warning .unipr-alert-body > svg,
+[data-slot="alert"].unipr-alert--warning [data-slot="alert-title"] {
+  color: var(--color-amber);
+}
+
+[data-slot="alert"].unipr-alert--warning [data-slot="alert-description"] {
+  color: color-mix(in oklch, var(--color-amber) 72%, var(--color-ink));
+}
+
+[data-slot="alert"].unipr-alert--destructive {
+  border-color: color-mix(in oklch, var(--color-error) 52%, var(--color-rule-strong));
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--color-error-bg) 86%, var(--color-panel)),
+    color-mix(in oklch, var(--color-error-bg) 56%, var(--color-panel))
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-error) 16%, transparent),
+    0 12px 26px -18px rgba(0, 0, 0, 0.85);
+}
+
+[data-slot="alert"].unipr-alert--destructive > svg,
+[data-slot="alert"].unipr-alert--destructive .unipr-alert-body > svg,
+[data-slot="alert"].unipr-alert--destructive [data-slot="alert-title"] {
+  color: var(--color-error);
+}
+
+[data-slot="alert"].unipr-alert--destructive [data-slot="alert-description"] {
+  color: color-mix(in oklch, var(--color-error) 55%, var(--color-ink));
+}
+
+[data-slot="alert"].unipr-alert--success {
+  border-color: color-mix(in oklch, var(--color-good) 45%, var(--color-rule-strong));
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--color-good-bg) 85%, var(--color-panel)),
+    color-mix(in oklch, var(--color-good-bg) 55%, var(--color-panel))
+  );
+}
+
+[data-slot="alert"].unipr-alert--success > svg,
+[data-slot="alert"].unipr-alert--success .unipr-alert-body > svg,
+[data-slot="alert"].unipr-alert--success [data-slot="alert-title"] {
+  color: var(--color-good);
+}
+
+[data-slot="alert"].unipr-alert--success [data-slot="alert-description"] {
+  color: color-mix(in oklch, var(--color-good) 65%, var(--color-ink));
+}
+
+/* Compact field validation errors */
+
+.field-error,
+.inspector .field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in oklch, var(--color-error) 40%, transparent);
+  background: color-mix(in oklch, var(--color-error-bg) 74%, transparent);
+  color: var(--color-error);
+  font-size: 12px;
+  line-height: 1.4;
+  animation: unipr-alert-enter 180ms var(--ease-out) both;
+}
+
+.field-error svg,
+.inspector .field-error svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin-top: 1.5px;
+  flex-shrink: 0;
+}
+
+/* ── Floating shadcn/ui Sonner Toasts ──────────────────────────────────────
+ * Selectors intentionally include [data-sonner-toaster].unipr-toaster and
+ * [data-styled="true"] so they cleanly outrank Sonner's runtime-injected CSS. */
+
+[data-sonner-toaster].unipr-toaster {
+  --width: min(440px, calc(100vw - 24px));
+  --toast-icon-margin-start: 0px;
+  --toast-icon-margin-end: 0px;
+  --toast-svg-margin-start: 0px;
+  --toast-svg-margin-end: 0px;
+  width: var(--width);
+  z-index: 60 !important;
+  font-family: var(--font-body);
+}
+
+@media (max-width: 600px) {
+  [data-sonner-toaster].unipr-toaster {
+    --width: calc(100vw - 24px) !important;
+    width: calc(100vw - 24px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    transform: none !important;
+  }
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: var(--width);
+  padding: 13px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--color-rule-strong);
+  background: color-mix(in oklch, var(--color-panel) 94%, transparent);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--color-ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 20px 44px -18px rgba(0, 0, 0, 0.88),
+    0 4px 14px -6px rgba(0, 0, 0, 0.6);
+  transition:
+    transform 320ms var(--ease-out),
+    opacity 240ms var(--ease-out),
+    height 260ms var(--ease-out),
+    box-shadow 200ms var(--ease-out);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast:has([data-description]) {
+  align-items: flex-start;
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast:has([data-close-button]) {
+  padding-right: 44px;
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="error"] {
+  border-color: color-mix(in oklch, var(--color-error) 55%, var(--color-rule-strong));
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--color-error-bg) 90%, var(--color-panel)),
+    color-mix(in oklch, var(--color-panel) 95%, var(--color-error-bg))
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-error) 18%, transparent),
+    0 22px 48px -18px rgba(0, 0, 0, 0.9),
+    0 0 0 1px color-mix(in oklch, var(--color-error) 12%, transparent);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="warning"] {
+  border-color: color-mix(in oklch, var(--color-amber) 48%, var(--color-rule-strong));
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--color-amber-bg) 88%, var(--color-panel)),
+    color-mix(in oklch, var(--color-panel) 95%, var(--color-amber-bg))
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-amber) 18%, transparent),
+    0 22px 48px -18px rgba(0, 0, 0, 0.9);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="success"] {
+  border-color: color-mix(in oklch, var(--color-good) 48%, var(--color-rule-strong));
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--color-good-bg) 88%, var(--color-panel)),
+    color-mix(in oklch, var(--color-panel) 95%, var(--color-good-bg))
+  );
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-good) 16%, transparent),
+    0 22px 48px -18px rgba(0, 0, 0, 0.9);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="info"] {
+  border-color: color-mix(in oklch, var(--color-accent) 42%, var(--color-rule-strong));
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--color-accent-bg) 68%, var(--color-panel)),
+    color-mix(in oklch, var(--color-panel) 96%, var(--color-accent-bg))
+  );
+}
+
+/* Toast icon pill — strictly centered, overriding Sonner's flex-start & -1px svg offset */
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-icon] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast:has([data-description]) [data-icon] {
+  margin-top: 1px;
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-icon] svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="error"] [data-icon] {
+  color: var(--color-error);
+  background: color-mix(in oklch, var(--color-error) 16%, transparent);
+  border-color: color-mix(in oklch, var(--color-error) 34%, transparent);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="warning"] [data-icon] {
+  color: var(--color-amber);
+  background: color-mix(in oklch, var(--color-amber) 15%, transparent);
+  border-color: color-mix(in oklch, var(--color-amber) 32%, transparent);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="success"] [data-icon] {
+  color: var(--color-good);
+  background: color-mix(in oklch, var(--color-good) 15%, transparent);
+  border-color: color-mix(in oklch, var(--color-good) 32%, transparent);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="info"] [data-icon] {
+  color: var(--color-accent);
+  background: color-mix(in oklch, var(--color-accent) 16%, transparent);
+  border-color: color-mix(in oklch, var(--color-accent) 32%, transparent);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-content] {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-title] {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="error"] [data-title] {
+  color: color-mix(in oklch, var(--color-error) 45%, var(--color-ink));
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="warning"] [data-title] {
+  color: color-mix(in oklch, var(--color-amber) 55%, var(--color-ink));
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="success"] [data-title] {
+  color: color-mix(in oklch, var(--color-good) 55%, var(--color-ink));
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-description] {
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--color-body);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-description] p {
+  margin: 0;
+}
+
+/* Action button (e.g. Dismiss) */
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-button] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  height: auto;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--color-rule-strong);
+  background: color-mix(in oklch, var(--color-raised) 88%, transparent);
+  color: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  align-self: center;
+  margin-left: auto;
+  flex-shrink: 0;
+  transition:
+    background var(--dur-short),
+    border-color var(--dur-short),
+    color var(--dur-short);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-button]:hover {
+  border-color: var(--color-accent);
+  background: var(--color-accent-bg);
+  color: var(--color-primary);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-button]:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Inside-right close button (shown only on toasts without a Dismiss action) */
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-close-button] {
+  position: absolute;
+  left: auto;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  min-width: 26px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-muted);
+  transition:
+    background var(--dur-short),
+    border-color var(--dur-short),
+    color var(--dur-short);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast:has([data-description]) [data-close-button] {
+  top: 12px;
+  transform: none;
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-close-button] svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: 0;
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast:hover [data-close-button]:hover,
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-close-button]:hover {
+  border-color: var(--color-rule-strong);
+  background: var(--color-raised);
+  color: var(--color-ink);
+}
+
+[data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-close-button]:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* ── Reduced Motion ──────────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="alert"].unipr-alert,
+  .field-error,
+  .inspector .field-error {
+    animation: none;
+  }
+
+  [data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast {
+    transition-duration: 1ms;
+  }
+}

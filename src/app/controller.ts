@@ -2,6 +2,7 @@ import type { SimulationClient, SessionCommand } from "../runtime/messages";
 import { issue, type Device, type NetworkConfig } from "../domain/types";
 import { connectDevices, connectPorts } from "../domain/topology";
 import { validateConfiguration } from "../domain/configuration";
+import { parseIPv4 } from "../domain/ipv4";
 import { createInitialState, copy } from "../simulation/state";
 import type { AppController, AppState, NetworkDocument } from "./types";
 import { openDatabase } from "../storage/database";
@@ -67,7 +68,7 @@ export function createAppController(
   ) => {
     const sentRevision = revision,
       sentRequest = ++requestId;
-    set({ busy: true, issue: null });
+    set({ busy: true });
     try {
       const result = await client.request({
         requestId: sentRequest,
@@ -121,7 +122,7 @@ export function createAppController(
     playEpoch++;
     if (timer !== null) clearTimeout(timer);
     timer = null;
-    set({ playing: false });
+    if (state.playing) set({ playing: false });
   };
   const play = async (token: number) => {
     if (!state.playing || token !== playEpoch) return;
@@ -177,7 +178,7 @@ export function createAppController(
         case "document.save": {
           if (state.busy) return;
           const original = state.document;
-          set({ busy: true, issue: null, notice: null });
+          set({ busy: true, notice: null });
           try {
             const result = await (
               await getRepository()
@@ -200,6 +201,7 @@ export function createAppController(
                 dirty:
                   state.document.network !== original.network ||
                   state.document.layout !== original.layout,
+                issue: null,
                 notice: "Network configuration saved in this browser.",
               });
             }
@@ -264,6 +266,20 @@ export function createAppController(
         }
         case "simulation.start":
           pause();
+          if (
+            state.runtimeReady &&
+            action.operation.kind === "ping" &&
+            (!parseIPv4(action.operation.destination).ok ||
+              (action.operation.ttl !== undefined &&
+                (!Number.isInteger(action.operation.ttl) ||
+                  action.operation.ttl < 1 ||
+                  action.operation.ttl > 255)))
+          ) {
+            if (state.issue?.code !== "INVALID_PING") {
+              set({ issue: issue("INVALID_PING", [], {}, "input") });
+            }
+            return;
+          }
           if (!state.busy && !state.runtimeReady) {
             await send({ type: "load", network: state.document.network });
             if (!state.runtimeReady) return;
