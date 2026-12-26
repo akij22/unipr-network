@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { InfoIcon, OctagonXIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  InfoIcon,
+  OctagonXIcon,
+  PauseIcon,
+  PlayIcon,
+  RotateCcwIcon,
+  SquareIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import { Alert, AlertAction, AlertDescription } from "@/components/ui/alert";
 import type { AppController, AppState } from "../../app/types";
 import { useApp } from "../../app/use-app";
@@ -395,74 +405,99 @@ export function SimulationControls({
       : p.status === "active"
         ? `Step ${p.cursor} of ${p.frontier} generated, simulation in progress`
         : "Ready to simulate";
+  const statusTone = !s.runtimeReady
+    ? "error"
+    : p.status === "completed"
+      ? "good"
+      : p.status === "failed"
+        ? "error"
+        : p.status === "active"
+          ? "active"
+          : "idle";
+  const statusText = !s.runtimeReady
+    ? "Unavailable"
+    : p.status === "completed"
+      ? "Complete"
+      : p.status === "failed"
+        ? "Stopped"
+        : p.status === "active"
+          ? s.playing
+            ? "Playing"
+            : "In progress"
+          : "Ready";
+  const stepFraction = !s.runtimeReady
+    ? "—"
+    : p.total !== null
+      ? `${p.cursor} / ${p.total}`
+      : `${p.cursor} / ${p.frontier}`;
+  const prevDisabled = !s.runtimeReady || s.busy || p.cursor === 0;
+  const playDisabled =
+    !s.runtimeReady ||
+    (s.busy && !s.playing) ||
+    (p.status !== "active" && p.cursor === p.frontier);
+  const nextDisabled =
+    !s.runtimeReady ||
+    s.busy ||
+    (p.status !== "active" && p.cursor === p.frontier);
+  const cancelDisabled = !s.runtimeReady || (!s.busy && p.status === "idle");
+  const sliderStyle = {
+    "--timeline-progress": progress,
+    "--timeline-frontier": frontierProgress,
+  } as CSSProperties;
+  const handleSeek = (value: string) => {
+    const target = Math.min(Number(value), p.frontier);
+    if (target !== p.cursor) {
+      void controller.dispatch({ type: "simulation.seek", index: target });
+    }
+  };
   return (
     <nav className="simulation-dock" aria-label="Simulation controls">
-      <div className="playback-buttons">
+      <div className="playback-buttons" role="group" aria-label="Step controls">
         <button
+          type="button"
+          className="sim-btn sim-btn-step"
           aria-label="Previous step"
-          disabled={!s.runtimeReady || s.busy || p.cursor === 0}
-          onClick={() =>
-            void controller.dispatch({ type: "simulation.previous" })
-          }
+          disabled={prevDisabled}
+          onClick={() => void controller.dispatch({ type: "simulation.previous" })}
         >
-          ← <span>Previous</span>
+          <ChevronLeftIcon size={15} strokeWidth={2} aria-hidden="true" />
+          <span className="sim-btn-label">Prev</span>
         </button>
         <button
+          type="button"
+          className="sim-btn sim-btn-play"
           aria-label={s.playing ? "Pause simulation" : "Play simulation"}
-          disabled={
-            !s.runtimeReady ||
-            (s.busy && !s.playing) ||
-            (p.status !== "active" && p.cursor === p.frontier)
-          }
-          onClick={() =>
-            void controller.dispatch({
-              type: "simulation.play",
-              enabled: !s.playing,
-            })
-          }
+          disabled={playDisabled}
+          onClick={() => void controller.dispatch({ type: "simulation.play", enabled: !s.playing })}
         >
-          {s.playing ? "Pause" : "Play"}
+          {s.playing ? <PauseIcon size={14} strokeWidth={2} aria-hidden="true" /> : <PlayIcon size={14} strokeWidth={2} aria-hidden="true" />}
+          <span className="sim-btn-label">{s.playing ? "Pause" : "Play"}</span>
         </button>
         <button
-          className="primary"
+          type="button"
+          className="sim-btn sim-btn-next"
           aria-label="Next step"
-          disabled={
-            !s.runtimeReady ||
-            s.busy ||
-            (p.status !== "active" && p.cursor === p.frontier)
-          }
+          disabled={nextDisabled}
           onClick={() => void controller.dispatch({ type: "simulation.next" })}
         >
-          Next →
+          <span className="sim-btn-label">Next</span>
+          <ChevronRightIcon size={15} strokeWidth={2.2} aria-hidden="true" />
         </button>
       </div>
       <div className="timeline">
         <div className="timeline-meta">
-          <span className="simulation-mode-badge">
-            <span className="simulation-mode-dot" aria-hidden="true" />
-            <span>Simulation mode</span>
-          </span>
           <label className="timeline-label" htmlFor="known-events">
-            {!s.runtimeReady
-              ? "Simulation unavailable"
-              : p.total !== null
-                ? `Step ${p.cursor} of ${p.total}`
-                : p.status === "active"
-                  ? `Step ${p.cursor} · simulation in progress`
-                  : "Ready to simulate"}
+            <span className="sim-status-dot" data-tone={statusTone} aria-hidden="true" />
+            <span>{statusText}</span>
           </label>
+          <span className="timeline-counter" aria-hidden="true">{stepFraction}</span>
         </div>
         <div
           className="timeline-slider"
           data-playing={s.playing ? "true" : undefined}
           data-dragging={dragging ? "true" : undefined}
           data-disabled={sliderDisabled ? "true" : undefined}
-          style={
-            {
-              "--timeline-progress": progress,
-              "--timeline-frontier": frontierProgress,
-            } as CSSProperties
-          }
+          style={sliderStyle}
         >
           <div className="timeline-track" aria-hidden="true">
             <span className="timeline-frontier" />
@@ -483,34 +518,30 @@ export function SimulationControls({
             onPointerUp={() => setDragging(false)}
             onPointerCancel={() => setDragging(false)}
             onBlur={() => setDragging(false)}
-            onChange={(e) => {
-              const target = Math.min(Number(e.target.value), p.frontier);
-              if (target !== p.cursor) {
-                void controller.dispatch({
-                  type: "simulation.seek",
-                  index: target,
-                });
-              }
-            }}
+            onChange={(e) => handleSeek(e.target.value)}
           />
         </div>
       </div>
       <div className="reset-buttons">
         <button
+          type="button"
+          className="sim-btn sim-btn-ghost"
           aria-label="Cancel operation"
-          disabled={!s.runtimeReady || (!s.busy && p.status === "idle")}
-          onClick={() =>
-            void controller.dispatch({ type: "simulation.cancel" })
-          }
+          disabled={cancelDisabled}
+          onClick={() => void controller.dispatch({ type: "simulation.cancel" })}
         >
-          Cancel
+          <SquareIcon size={12} strokeWidth={2.2} aria-hidden="true" />
+          <span className="sim-btn-action-label">Cancel</span>
         </button>
         <button
+          type="button"
+          className="sim-btn sim-btn-ghost"
           aria-label="Reset network state"
           disabled={!s.runtimeReady}
           onClick={() => void controller.dispatch({ type: "simulation.reset" })}
         >
-          Reset network
+          <RotateCcwIcon size={14} strokeWidth={2} aria-hidden="true" />
+          <span className="sim-btn-action-label">Reset</span>
         </button>
       </div>
     </nav>
