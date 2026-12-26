@@ -480,8 +480,8 @@ dialog.ping-composer.ping-modal .ping-form :is(select, input):focus-visible {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 32px;
-  min-width: 32px;
+  min-height: 44px;
+  min-width: 44px;
   padding: 0 10px;
   border: 1px solid var(--color-transparent);
   border-radius: var(--radius-control);
