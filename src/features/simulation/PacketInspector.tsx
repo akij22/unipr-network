@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { AppController } from "../../app/types";
 import { useApp } from "../../app/use-app";
 import type { ProtocolId } from "../../simulation/types";
@@ -64,7 +64,13 @@ function rows(frame: EthernetFrame, layer: ProtocolId): [string, string][] {
     ["Lease", dhcp.offer ? "No expiration" : "Not assigned"],
   ];
 }
-export function PacketInspector({ controller }: { controller: AppController }) {
+export function PacketInspector({
+  controller,
+  targetSwitch,
+}: {
+  controller: AppController;
+  targetSwitch?: ReactNode;
+}) {
   const s = useApp(controller),
     event = s.runtimeReady ? s.projection.event : null,
     [protocol, setProtocol] = useState<ProtocolId | null>(null);
@@ -95,6 +101,7 @@ export function PacketInspector({ controller }: { controller: AppController }) {
           <span className="eyebrow">INSIDE THE PACKET</span>
           <h2>Fields in context</h2>
         </div>
+        {targetSwitch}
         <div className="segmented" aria-label="Packet detail level">
           {(["ethernet", "ip", "full"] as const).map((value, i) => (
             <button

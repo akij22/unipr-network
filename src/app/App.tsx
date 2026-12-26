@@ -260,33 +260,35 @@ export function App({ controller, renderActions }: {
             <EventSummary controller={controller} />
           </div>
           <div className="inspection-overlay">
-            {packetActive && deviceActive ? (
-              <>
+            {packetActive && deviceActive ? (() => {
+              const targetSwitch = (
                 <div
                   className="panel-switch segmented"
                   role="group"
                   aria-label="Inspection focus"
                 >
                   <button
+                    type="button"
                     aria-pressed={inspecting === "packet"}
                     onClick={() => setInspecting("packet")}
                   >
                     Packet
                   </button>
                   <button
+                    type="button"
                     aria-pressed={inspecting === "device"}
                     onClick={() => setInspecting("device")}
                   >
                     Device
                   </button>
                 </div>
-                {inspecting === "packet" ? (
-                  <PacketInspector controller={controller} />
-                ) : (
-                  <DeviceInspector controller={controller} />
-                )}
-              </>
-            ) : packetActive ? (
+              );
+              return inspecting === "packet" ? (
+                <PacketInspector controller={controller} targetSwitch={targetSwitch} />
+              ) : (
+                <DeviceInspector controller={controller} targetSwitch={targetSwitch} />
+              );
+            })() : packetActive ? (
               <PacketInspector controller={controller} />
             ) : deviceActive ? (
               <DeviceInspector controller={controller} />

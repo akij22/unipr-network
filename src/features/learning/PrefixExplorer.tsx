@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { TriangleAlertIcon } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { analyzePrefix, formatIPv4, parseIPv4 } from "../../domain/ipv4";
@@ -14,6 +14,14 @@ export function PrefixExplorer({
     [parent, setParent] = useState(Math.min(initialPrefix, 16)),
     [point, setPoint] = useState(false),
     [page, setPage] = useState(0);
+  useEffect(() => {
+    if (initialIp) {
+      setIp(initialIp);
+      setPrefix(initialPrefix);
+      setParent((prev) => Math.min(prev, initialPrefix));
+      setPage(0);
+    }
+  }, [initialIp, initialPrefix]);
   const result = analyzePrefix(ip, prefix, {
       parentPrefix: parent,
       pointToPoint: point,
@@ -22,8 +30,7 @@ export function PrefixExplorer({
   return (
     <section className="prefix-explorer">
       <p className="muted small">
-        Explore without changing the network. Apply interface settings
-        separately.
+        Sandbox only — edits here do not change interface settings.
       </p>
       <label>
         Explore IPv4
@@ -90,7 +97,16 @@ export function PrefixExplorer({
             aria-label={`${prefix} network bits and ${32 - prefix} host bits`}
           >
             {[...(info.networkBits + info.hostBits)].map((bit, i) => (
-              <span key={i} className={i < prefix ? "network-bit" : "host-bit"}>
+              <span
+                key={i}
+                className={
+                  i < prefix
+                    ? i === prefix - 1
+                      ? "network-bit bit-boundary"
+                      : "network-bit"
+                    : "host-bit"
+                }
+              >
                 {bit}
               </span>
             ))}
@@ -153,10 +169,11 @@ export function PrefixExplorer({
             )}
           </div>
           <div className="row">
-            <button disabled={page === 0} onClick={() => setPage(page - 1)}>
+            <button type="button" disabled={page === 0} onClick={() => setPage(page - 1)}>
               Previous subnets
             </button>
             <button
+              type="button"
               disabled={(page + 1) * 8 >= (info.subnetCount ?? 1)}
               onClick={() => setPage(page + 1)}
             >

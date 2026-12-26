@@ -24,9 +24,7 @@ test("shows PAT transformations and a reversible translation table", async ({
   await page
     .getByLabel("NAT source networks", { exact: true })
     .fill("192.168.1.0/24");
-  await page
-    .getByRole("button", { name: "Apply NAT settings", exact: true })
-    .click();
+  await expect(page.locator('.apply-status[data-state="clean"]')).toBeVisible();
   await page
     .getByRole("button", { name: "Enable DHCP on eth0", exact: true })
     .click();
@@ -36,9 +34,7 @@ test("shows PAT transformations and a reversible translation table", async ({
   await page
     .getByLabel("DHCP last address eth0", { exact: true })
     .fill("192.168.1.110");
-  await page
-    .getByRole("button", { name: "Apply DHCP settings", exact: true })
-    .click();
+  await expect(page.locator('.apply-status[data-state="clean"]')).toBeVisible();
   await selectDevice(page, "Host 1");
   const dhcpMode = page.getByRole("button", { name: "Automatic (DHCP)", exact: true });
   if (!(await dhcpMode.isVisible())) {
