@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/favicon.svg" alt="UniPRNetwork logo" width="88" height="88" />
+</p>
+
 # UniPRNetwork
 
 A browser-based learning lab for Ethernet and IPv4. Build a topology on a React Flow canvas, configure devices, then follow the decisions behind a ping or an explicit DHCP request. All interface and educational content is in English; the default theme is dark.
