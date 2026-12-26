@@ -25,9 +25,7 @@ test("keeps DHCP acquisition explicit and displays the assigned address", async 
   await page
     .getByLabel("DHCP last address eth0", { exact: true })
     .fill("192.168.1.110");
-  await page
-    .getByRole("button", { name: "Apply DHCP settings", exact: true })
-    .click();
+  await expect(page.locator('.apply-status[data-state="clean"]')).toBeVisible();
   await connect(page, "Host 1", "eth0", "Router 1", "eth0");
   await selectDevice(page, "Host 1");
   await page

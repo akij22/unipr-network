@@ -1,134 +1,179 @@
-import { useState } from "react";
-import type { AppController } from "../../app/types";
-import { useApp } from "../../app/use-app";
-import type { NatConfig } from "../../domain/types";
+import { useId } from "react";
+import { AlertCircleIcon } from "lucide-react";
+import type { NatConfig, Port } from "../../domain/types";
+import { natConfigErrors } from "../editor/device-autosave";
+
 export function NatSettings({
-  controller,
-  deviceId,
+  ports,
+  nat,
+  networksText,
+  onChangeNat,
+  onChangeNetworksText,
+  onBlurCommit,
 }: {
-  controller: AppController;
-  deviceId: string;
+  ports: Port[];
+  nat: NatConfig | null;
+  networksText: string;
+  onChangeNat: (nextNat: NatConfig, immediate?: boolean) => void;
+  onChangeNetworksText: (nextText: string) => void;
+  onBlurCommit?: () => void;
 }) {
-  const s = useApp(controller),
-    device = s.document.network.devices.find((d) => d.id === deviceId);
-  const initial = device?.kind === "router" ? device.nat : null;
-  const [draft, setDraft] = useState<NatConfig>(
-      initial ?? {
-        enabled: false,
-        insidePortIds: [],
-        outsidePortId: device?.ports.at(-1)?.id ?? "",
-        sourceNetworks: [],
-      },
-    ),
-    [networks, setNetworks] = useState(
-      initial?.sourceNetworks.map((n) => `${n.ip}/${n.prefix}`).join(", ") ??
-        "",
-    );
-  if (device?.kind !== "router") return null;
+  const uid = useId();
+  const current: NatConfig = nat ?? {
+    enabled: false,
+    insidePortIds: [],
+    outsidePortId: ports.at(-1)?.id ?? "",
+    sourceNetworks: [],
+  };
+  const errors = natConfigErrors(current, ports, networksText);
+
   return (
-    <section className="service-settings">
-      <div className="section-head">
-        <h3>NAT / PAT service</h3>
+    <section className="prop-sheet" aria-label="NAT / PAT service">
+      <div className="prop-sheet-head">
+        <h4>NAT / PAT (ICMP)</h4>
         <button
-          aria-label={draft.enabled ? "Disable NAT" : "Enable NAT"}
-          aria-pressed={draft.enabled}
-          onClick={() => setDraft({ ...draft, enabled: !draft.enabled })}
+          type="button"
+          className="service-toggle"
+          aria-label={current.enabled ? "Disable NAT" : "Enable NAT"}
+          aria-pressed={current.enabled}
+          onClick={() =>
+            onChangeNat({ ...current, enabled: !current.enabled }, true)
+          }
         >
-          {draft.enabled ? "Enabled" : "Enable NAT"}
+          {current.enabled ? "Enabled" : "Enable NAT"}
         </button>
       </div>
-      <p className="muted small">
-        Share the external interface address using ICMP identifiers. This lab
-        keeps translations until reset.
+      <p className="prop-sheet-note">
+        Share the external interface address using ICMP identifiers until reset.
       </p>
-      {draft.enabled && (
+      {current.enabled && (
         <>
-          <label>
-            External interface
-            <select
-              aria-label="NAT external interface"
-              value={draft.outsidePortId}
-              onChange={(e) =>
-                setDraft({
-                  ...draft,
-                  outsidePortId: e.target.value,
-                  insidePortIds: draft.insidePortIds.filter(
-                    (id) => id !== e.target.value,
-                  ),
-                })
+          <div className="prop-row">
+            <label className="prop-key" htmlFor={`${uid}-outside`}>
+              External
+            </label>
+            <div className="prop-val">
+              <select
+                id={`${uid}-outside`}
+                aria-label="NAT external interface"
+                value={current.outsidePortId}
+                aria-invalid={errors.outsidePortId ? true : undefined}
+                aria-describedby={
+                  errors.outsidePortId ? `${uid}-outside-error` : undefined
+                }
+                onChange={(e) =>
+                  onChangeNat(
+                    {
+                      ...current,
+                      outsidePortId: e.target.value,
+                      insidePortIds: current.insidePortIds.filter(
+                        (id) => id !== e.target.value,
+                      ),
+                    },
+                    true,
+                  )
+                }
+              >
+                {ports.map((p) => (
+                  <option value={p.id} key={p.id}>
+                    {p.id} · {p.address?.ip ?? "No address"}
+                  </option>
+                ))}
+              </select>
+              <InlineError
+                id={`${uid}-outside-error`}
+                message={errors.outsidePortId}
+              />
+            </div>
+          </div>
+          <div className="prop-row">
+            <span className="prop-key">Internal</span>
+            <div
+              className="prop-val"
+              role="group"
+              aria-label="Internal interfaces"
+              aria-invalid={errors.insidePortIds ? true : undefined}
+              aria-describedby={
+                errors.insidePortIds ? `${uid}-inside-error` : undefined
               }
             >
-              {device.ports.map((p) => (
-                <option value={p.id} key={p.id}>
-                  {p.id} · {p.address?.ip ?? "No address"}
-                </option>
-              ))}
-            </select>
-          </label>
-          <fieldset>
-            <legend>Internal interfaces</legend>
-            {device.ports.map((p) => (
-              <label className="checkbox-row" key={p.id}>
-                <input
-                  aria-label={`NAT internal interface ${p.id}`}
-                  type="checkbox"
-                  checked={draft.insidePortIds.includes(p.id)}
-                  disabled={p.id === draft.outsidePortId}
-                  onChange={(e) =>
-                    setDraft({
-                      ...draft,
-                      insidePortIds: e.target.checked
-                        ? [...draft.insidePortIds, p.id]
-                        : draft.insidePortIds.filter((id) => id !== p.id),
-                    })
-                  }
-                />
-                {p.id} · {p.address?.ip ?? "No address"}
+              <div className="prop-checkbox-list">
+                {ports.map((p) => (
+                  <label className="checkbox-row" key={p.id}>
+                    <input
+                      aria-label={`NAT internal interface ${p.id}`}
+                      type="checkbox"
+                      checked={current.insidePortIds.includes(p.id)}
+                      disabled={p.id === current.outsidePortId}
+                      onChange={(e) =>
+                        onChangeNat(
+                          {
+                            ...current,
+                            insidePortIds: e.target.checked
+                              ? [...current.insidePortIds, p.id]
+                              : current.insidePortIds.filter(
+                                  (id) => id !== p.id,
+                                ),
+                          },
+                          true,
+                        )
+                      }
+                    />
+                    <span>
+                      {p.id} · {p.address?.ip ?? "No address"}
+                    </span>
+                  </label>
+                ))}
+              </div>
+              <InlineError
+                id={`${uid}-inside-error`}
+                message={errors.insidePortIds}
+              />
+            </div>
+          </div>
+          <div className="prop-row prop-row-stack">
+            <div className="prop-row-main">
+              <label className="prop-key" htmlFor={`${uid}-networks`}>
+                Source CIDRs
               </label>
-            ))}
-          </fieldset>
-          <label>
-            NAT source networks
-            <input
-              value={networks}
-              onChange={(e) => setNetworks(e.target.value)}
-              placeholder="192.168.1.0/24, 192.168.2.0/24"
+              <div className="prop-val">
+                <input
+                  id={`${uid}-networks`}
+                  aria-label="NAT source networks"
+                  value={networksText}
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-invalid={errors.sourceNetworks ? true : undefined}
+                  aria-describedby={
+                    errors.sourceNetworks
+                      ? `${uid}-networks-hint ${uid}-networks-error`
+                      : `${uid}-networks-hint`
+                  }
+                  onChange={(e) => onChangeNetworksText(e.target.value)}
+                  onBlur={onBlurCommit}
+                  placeholder="192.168.1.0/24, 192.168.2.0/24"
+                />
+              </div>
+            </div>
+            <InlineError
+              id={`${uid}-networks-error`}
+              message={errors.sourceNetworks}
             />
-          </label>
+            <p id={`${uid}-networks-hint`} className="field-hint">
+              Comma-separated CIDR networks, e.g. 192.168.1.0/24.
+            </p>
+          </div>
         </>
       )}
-      <button
-        disabled={s.busy}
-        onClick={() => {
-          const sourceNetworks = networks
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean)
-            .map((s) => {
-              const parts = s.split("/");
-              return {
-                ip: parts[0],
-                prefix:
-                  parts.length === 2 && /^\d+$/.test(parts[1])
-                    ? Number(parts[1])
-                    : -1,
-              };
-            });
-          void controller.dispatch({
-            type: "config.apply",
-            network: {
-              ...s.document.network,
-              devices: s.document.network.devices.map((d) =>
-                d.id === deviceId
-                  ? { ...device, nat: { ...draft, sourceNetworks } }
-                  : d,
-              ),
-            },
-          });
-        }}
-      >
-        Apply NAT settings
-      </button>
     </section>
   );
+}
+
+function InlineError({ id, message }: { id: string; message?: string }) {
+  return message ? (
+    <p id={id} className="field-error" aria-live="polite">
+      <AlertCircleIcon aria-hidden="true" />
+      <span>{message}</span>
+    </p>
+  ) : null;
 }
