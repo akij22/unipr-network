@@ -819,7 +819,8 @@ function DeviceForm({
             <div className="prop-sheet">
               <p className="prop-sheet-note">
                 Directly connected networks are routed automatically. Add static
-                routes for remote networks or a default route (0.0.0.0/0).
+                routes for remote networks or a default route (
+                <code>0.0.0.0/0</code>).
               </p>
             </div>
           ) : (
