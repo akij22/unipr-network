@@ -111,9 +111,15 @@ export function PrefixExplorer({
               </span>
             ))}
           </div>
-          <div className="row small">
-            <span>Blue: network prefix</span>
-            <span>Amber: host portion</span>
+          <div className="row small bit-legend">
+            <span className="bit-legend-item">
+              <span className="bit-swatch network-bit" aria-hidden="true" />
+              Blue: network prefix
+            </span>
+            <span className="bit-legend-item">
+              <span className="bit-swatch host-bit" aria-hidden="true" />
+              Amber: host portion
+            </span>
           </div>
           <dl className="state-entries">
             <div>

@@ -11,7 +11,7 @@ export function NatTable({
     entries = s.projection.state.nat[deviceId] ?? [];
   return (
     <section>
-      <h3>NAT translations</h3>
+      <h3 className="table-heading" data-table="nat">NAT translations</h3>
       {!entries.length ? (
         <p className="muted small">No translations created at this step.</p>
       ) : (

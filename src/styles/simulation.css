@@ -9,7 +9,7 @@ dialog.ping-composer.ping-modal {
   max-width: calc(100vw - 24px);
   max-height: min(90dvh, 720px);
   border: 1px solid var(--color-rule-strong);
-  border-radius: 17px;
+  border-radius: var(--radius-lg);
   background: var(--color-panel);
   color: var(--color-body);
   box-shadow: var(--color-composer-shadow);
@@ -101,7 +101,7 @@ dialog.ping-composer.ping-modal::backdrop {
   min-width: 36px;
   min-height: 36px;
   padding: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   border: 1px solid var(--color-transparent);
   background: var(--color-transparent);
   color: var(--color-muted);
@@ -195,7 +195,7 @@ dialog.ping-composer.ping-modal .ping-form :is(select, input) {
   height: 46px;
   padding: 10px 12px 10px 38px;
   border: 1px solid var(--color-rule-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
   background: var(--color-field);
   color: var(--color-ink);
   font-size: 16px;
@@ -253,7 +253,7 @@ dialog.ping-composer.ping-modal .ping-form :is(select, input):focus-visible {
   align-items: flex-start;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
   border: 1px solid var(--color-rule-strong);
   background: var(--color-field);
   font-size: 14px;
@@ -392,7 +392,7 @@ dialog.ping-composer.ping-modal .ping-form :is(select, input):focus-visible {
   padding: 6px 12px;
   font-size: 13px;
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   border-color: var(--color-accent);
   background: var(--color-field);
   color: var(--color-ink);
@@ -414,7 +414,7 @@ dialog.ping-composer.ping-modal .ping-form :is(select, input):focus-visible {
   gap: 8px;
   width: 100%;
   min-height: 46px;
-  border-radius: 10px;
+  border-radius: var(--radius-panel);
   font-size: 14px;
   font-weight: 600;
 }
@@ -706,7 +706,11 @@ dialog.ping-composer.ping-modal .ping-form :is(select, input):focus-visible {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--color-ink);
+  transition: border-color var(--dur-short) var(--ease-out);
 }
+.event-dial[data-tone="active"] { border-color: var(--color-accent-border); }
+.event-dial[data-tone="good"] { border-color: var(--color-proto-reply-border); }
+.event-dial[data-tone="error"] { border-color: color-mix(in oklch, var(--color-error) 55%, var(--color-rule-strong)); }
 .event-dial-dot {
   position: absolute;
   top: -2px;
@@ -779,30 +783,70 @@ dialog.ping-composer.ping-modal .ping-form :is(select, input):focus-visible {
 .event-protocols {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 14px;
+  gap: 6px;
 }
 .event-protocol-link {
+  --proto-fg: var(--color-primary);
+  --proto-bg: var(--color-accent-wash);
+  --proto-border: var(--color-accent-border);
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  min-height: 28px;
-  padding: 0;
-  border: 0;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 8px;
+  border: 1px solid var(--proto-border);
   border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--color-primary);
-  font-size: 12px;
+  background: var(--proto-bg);
+  color: var(--proto-fg);
+  font-size: 11.5px;
   font-weight: 600;
-  text-decoration: underline;
-  text-decoration-color: var(--color-accent-bg);
-  text-underline-offset: 4px;
-  text-decoration-thickness: 1px;
-  transition: text-decoration-color var(--dur-short) var(--ease-out);
+  text-decoration: none;
+  transition:
+    background var(--dur-short) var(--ease-out),
+    border-color var(--dur-short) var(--ease-out);
+}
+.event-protocol-link::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--proto-fg);
+  flex: none;
+}
+.event-protocol-link[data-protocol="ethernet"] {
+  --proto-fg: var(--color-proto-ethernet);
+  --proto-bg: var(--color-proto-ethernet-bg);
+  --proto-border: var(--color-proto-ethernet-border);
+}
+.event-protocol-link[data-protocol="arp"] {
+  --proto-fg: var(--color-proto-arp);
+  --proto-bg: var(--color-proto-arp-bg);
+  --proto-border: var(--color-proto-arp-border);
+}
+.event-protocol-link[data-protocol="ipv4"] {
+  --proto-fg: var(--color-proto-ipv4);
+  --proto-bg: var(--color-proto-ipv4-bg);
+  --proto-border: var(--color-proto-ipv4-border);
+}
+.event-protocol-link[data-protocol="icmp"] {
+  --proto-fg: var(--color-proto-icmp);
+  --proto-bg: var(--color-proto-icmp-bg);
+  --proto-border: var(--color-proto-icmp-border);
+}
+.event-protocol-link[data-protocol="udp"],
+.event-protocol-link[data-protocol="dhcp"] {
+  --proto-fg: var(--color-proto-dhcp);
+  --proto-bg: var(--color-proto-dhcp-bg);
+  --proto-border: var(--color-proto-dhcp-border);
+}
+.event-protocol-link[data-protocol="nat"] {
+  --proto-fg: var(--color-proto-nat);
+  --proto-bg: var(--color-proto-nat-bg);
+  --proto-border: var(--color-proto-nat-border);
 }
 .event-protocol-link:hover {
-  border: 0;
-  background: transparent;
-  text-decoration-color: var(--color-primary);
+  border-color: var(--proto-fg);
+  background: color-mix(in oklch, var(--proto-bg) 82%, var(--proto-fg) 18%);
 }
 @media (pointer: coarse) {
   .event-protocol-link { min-height: 44px; }
@@ -818,6 +862,11 @@ dialog.ping-composer.ping-modal .ping-form :is(select, input):focus-visible {
   align-items: flex-start;
   flex-wrap: wrap;
 }
+.packet-inspector .segmented button[aria-pressed="true"] {
+  background: var(--color-accent-wash);
+  border-color: var(--color-accent-border);
+  color: var(--color-primary);
+}
 .packet-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -825,28 +874,92 @@ dialog.ping-composer.ping-modal .ping-form :is(select, input):focus-visible {
   margin-top: 14px;
 }
 .packet-card {
+  --proto-fg: var(--color-accent);
+  --proto-bg: var(--color-accent-bg);
+  --proto-border: var(--color-rule-strong);
   padding: 12px;
-  background: var(--color-field);
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  border: 1px solid color-mix(in oklch, var(--proto-border) 55%, var(--color-rule));
+  border-radius: var(--radius-panel);
   min-width: 0;
 }
+.packet-card[data-protocol="ethernet"] {
+  --proto-fg: var(--color-proto-ethernet);
+  --proto-bg: var(--color-proto-ethernet-bg);
+  --proto-border: var(--color-proto-ethernet-border);
+}
+.packet-card[data-protocol="arp"] {
+  --proto-fg: var(--color-proto-arp);
+  --proto-bg: var(--color-proto-arp-bg);
+  --proto-border: var(--color-proto-arp-border);
+}
+.packet-card[data-protocol="ipv4"] {
+  --proto-fg: var(--color-proto-ipv4);
+  --proto-bg: var(--color-proto-ipv4-bg);
+  --proto-border: var(--color-proto-ipv4-border);
+}
+.packet-card[data-protocol="icmp"] {
+  --proto-fg: var(--color-proto-icmp);
+  --proto-bg: var(--color-proto-icmp-bg);
+  --proto-border: var(--color-proto-icmp-border);
+}
+.packet-card[data-protocol="icmp-reply"] {
+  --proto-fg: var(--color-proto-reply);
+  --proto-bg: var(--color-proto-reply-bg);
+  --proto-border: var(--color-proto-reply-border);
+}
+.packet-card[data-protocol="icmp-error"] {
+  --proto-fg: var(--color-error);
+  --proto-bg: var(--color-error-bg);
+  --proto-border: color-mix(in oklch, var(--color-error) 55%, transparent);
+}
+.packet-card[data-protocol="udp"],
+.packet-card[data-protocol="dhcp"] {
+  --proto-fg: var(--color-proto-dhcp);
+  --proto-bg: var(--color-proto-dhcp-bg);
+  --proto-border: var(--color-proto-dhcp-border);
+}
+.packet-card[data-protocol="nat"] {
+  --proto-fg: var(--color-proto-nat);
+  --proto-bg: var(--color-proto-nat-bg);
+  --proto-border: var(--color-proto-nat-border);
+}
 .packet-card-title {
-  background: var(--color-transparent);
-  border: 0;
-  padding: 4px 0;
-  color: var(--color-accent);
-  font-size: 12px;
-  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--proto-bg);
+  border: 1px solid var(--proto-border);
+  border-radius: var(--radius-control);
+  padding: 4px 9px;
+  margin-bottom: 6px;
+  color: var(--proto-fg);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  min-height: 28px;
+}
+.packet-card-title:hover {
+  background: color-mix(in oklch, var(--proto-bg) 82%, var(--proto-fg) 18%);
+  border-color: var(--proto-fg);
 }
 .packet-card .field-row {
   font-size: 12px;
   padding: 6px 0;
   border-bottom: 1px solid var(--color-rule);
 }
+.packet-card .field-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.packet-card .field-row > span {
+  color: var(--color-muted);
+}
 .packet-card .field-row code {
   text-align: end;
   max-width: 65%;
+  color: var(--color-ink);
 }
 mark {
   background: var(--color-amber-bg);
@@ -864,16 +977,95 @@ del {
   overflow-wrap: anywhere;
 }
 .protocol-dialog {
+  --proto-fg: var(--color-primary);
+  --proto-bg: var(--color-accent-bg);
+  --proto-border: var(--color-accent-border);
   background: var(--color-panel);
   color: var(--color-body);
-  border: 1px solid var(--color-rule);
-  border-radius: var(--radius-panel);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-modal);
   padding: 24px;
+  width: min(520px, calc(100vw - 24px));
   max-width: min(560px, calc(100% - 24px));
   max-height: 85dvh;
 }
+.protocol-dialog .section-head {
+  align-items: center;
+  margin-bottom: 10px;
+}
+.protocol-dialog .section-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.protocol-dialog .section-head > button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+  background: var(--color-surface);
+  border-color: var(--color-rule-strong);
+  color: var(--color-body);
+}
+.protocol-dialog .section-head > button:hover:not(:disabled) {
+  background: var(--color-raised);
+  border-color: var(--color-border-hover);
+  color: var(--color-ink);
+}
+@media (pointer: coarse) {
+  .protocol-dialog .section-head > button {
+    min-height: 44px;
+  }
+}
+.protocol-dialog[data-protocol="ethernet"] {
+  --proto-fg: var(--color-proto-ethernet);
+  --proto-bg: var(--color-proto-ethernet-bg);
+  --proto-border: var(--color-proto-ethernet-border);
+}
+.protocol-dialog[data-protocol="arp"] {
+  --proto-fg: var(--color-proto-arp);
+  --proto-bg: var(--color-proto-arp-bg);
+  --proto-border: var(--color-proto-arp-border);
+}
+.protocol-dialog[data-protocol="ipv4"] {
+  --proto-fg: var(--color-proto-ipv4);
+  --proto-bg: var(--color-proto-ipv4-bg);
+  --proto-border: var(--color-proto-ipv4-border);
+}
+.protocol-dialog[data-protocol="icmp"] {
+  --proto-fg: var(--color-proto-icmp);
+  --proto-bg: var(--color-proto-icmp-bg);
+  --proto-border: var(--color-proto-icmp-border);
+}
+.protocol-dialog[data-protocol="udp"],
+.protocol-dialog[data-protocol="dhcp"] {
+  --proto-fg: var(--color-proto-dhcp);
+  --proto-bg: var(--color-proto-dhcp-bg);
+  --proto-border: var(--color-proto-dhcp-border);
+}
+.protocol-dialog[data-protocol="nat"] {
+  --proto-fg: var(--color-proto-nat);
+  --proto-bg: var(--color-proto-nat-bg);
+  --proto-border: var(--color-proto-nat-border);
+}
+.protocol-dialog[data-protocol] .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  margin-bottom: 6px;
+  border-radius: var(--radius-control);
+  background: var(--proto-bg);
+  border: 1px solid var(--proto-border);
+  color: var(--proto-fg);
+}
+.protocol-dialog[data-protocol] a {
+  color: var(--proto-fg);
+}
 .protocol-dialog::backdrop {
   background: var(--color-backdrop);
+  backdrop-filter: blur(6px);
 }
 .protocol-dialog dl > div {
   padding: 12px 0;
@@ -915,15 +1107,44 @@ del {
 .inspector-stack {
   min-width: 0;
 }
+.table-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  margin: 14px 0 6px;
+}
+.table-heading::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--color-muted);
+  flex: none;
+}
+.table-heading[data-table="routing"]::before { background: var(--color-proto-ipv4); }
+.table-heading[data-table="arp"]::before { background: var(--color-proto-arp); }
+.table-heading[data-table="mac"]::before { background: var(--color-proto-ethernet); }
+.table-heading[data-table="dhcp"]::before { background: var(--color-proto-dhcp); }
+.table-heading[data-table="nat"]::before { background: var(--color-proto-nat); }
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 11px;
+  font-size: 11.5px;
+}
+thead th {
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-muted);
+  background: var(--color-surface);
 }
 th,
 td {
   text-align: start;
-  padding: 10px 6px;
+  padding: 9px 6px;
   border-bottom: 1px solid var(--color-rule);
   overflow-wrap: anywhere;
 }
@@ -933,8 +1154,11 @@ td small {
   font-size: 10px;
 }
 .used-route {
-  background: var(--color-accent-bg);
-  color: var(--color-accent);
+  background: var(--color-accent-wash);
+  color: var(--color-primary);
+}
+.used-route td small {
+  color: var(--color-body);
 }
 .state-entries {
   margin: 10px 0;
@@ -974,6 +1198,21 @@ td small {
 .host-bit {
   background: var(--color-amber-bg);
   color: var(--color-amber);
+}
+.bit-legend {
+  gap: 14px;
+  color: var(--color-body);
+}
+.bit-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bit-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-tight);
+  flex: none;
 }
 .checkbox-row {
   display: flex;

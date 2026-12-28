@@ -158,6 +158,7 @@ export function NetworksCanvasOverlay({
                   y={box.y + 3}
                   textAnchor="end"
                   className="net-frame-sub"
+                  data-warn={net.issues.length > 0 ? "true" : undefined}
                 >
                   {net.issues.length > 0
                     ? `${net.issues.length} warn`

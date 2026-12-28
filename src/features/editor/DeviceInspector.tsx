@@ -766,7 +766,7 @@ function DeviceForm({
                     ) : (
                       <button
                         type="button"
-                        className="text-button"
+                        className="text-button danger-quiet"
                         onClick={() => {
                           if (connected) {
                             setConfirmRemovePort(port.id);
@@ -833,7 +833,7 @@ function DeviceForm({
                     <h4>Route {i + 1}</h4>
                     <button
                       type="button"
-                      className="text-button"
+                      className="text-button danger-quiet"
                       onClick={() =>
                         update(
                           {
@@ -1104,7 +1104,7 @@ function DeviceForm({
             ) : (
               <button
                 type="button"
-                className="text-button"
+                className="text-button danger"
                 onClick={() => setConfirmDeleteDevice(true)}
               >
                 Delete device

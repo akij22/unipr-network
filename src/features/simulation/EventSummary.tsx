@@ -65,6 +65,7 @@ export function EventSummary({ controller }: { controller: AppController }) {
         <div className="event-rail">
           <span
             className="event-dial"
+            data-tone={statusTone}
             aria-label={event ? `Step ${event.index}` : "Step"}
           >
             {event ? event.index : "–"}
@@ -99,6 +100,7 @@ export function EventSummary({ controller }: { controller: AppController }) {
                 <button
                   type="button"
                   className="event-protocol-link"
+                  data-protocol={id}
                   key={id}
                   aria-label={`Learn about ${protocols[id].name}`}
                   onClick={() => openProtocol(id)}
