@@ -54,9 +54,13 @@ export function DhcpSettings({
               <div>
                 <h4>DHCP · {scope.portId}</h4>
                 <span className="port-meta">
-                  {port?.address?.ip
-                    ? `${port.address.ip}/${port.address.prefix}`
-                    : "No address"}
+                  {port?.address?.ip ? (
+                    <code>
+                      {port.address.ip}/{port.address.prefix}
+                    </code>
+                  ) : (
+                    "No address"
+                  )}
                 </span>
               </div>
               <button
@@ -104,9 +108,11 @@ export function DhcpSettings({
                   port?.address &&
                   port.address.prefix <= 30 && (
                     <p className="prop-sheet-note">
-                      Pool inside {portPrefix.value.network}/
-                      {port.address.prefix} (infinite leases, excluding
-                      network/broadcast/gateway).
+                      Pool inside{" "}
+                      <code>
+                        {portPrefix.value.network}/{port.address.prefix}
+                      </code>{" "}
+                      (infinite leases, excluding network/broadcast/gateway).
                     </p>
                   )}
                 <div className="prop-row">

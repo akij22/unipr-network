@@ -119,7 +119,7 @@ export function NatSettings({
                         )
                       }
                     />
-                    <span>
+                    <span className="prop-checkbox-text">
                       {p.id} · {p.address?.ip ?? "No address"}
                     </span>
                   </label>
@@ -139,6 +139,7 @@ export function NatSettings({
               <div className="prop-val">
                 <input
                   id={`${uid}-networks`}
+                  className="mono-input"
                   aria-label="NAT source networks"
                   value={networksText}
                   autoComplete="off"
