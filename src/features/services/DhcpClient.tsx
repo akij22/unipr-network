@@ -23,16 +23,21 @@ export function DhcpClient({
       <div className="prop-row">
         <span className="prop-key">Lease</span>
         <div className="prop-val">
-          <span>
-            {lease
-              ? `Assigned IPv4: ${lease.ip}`
-              : s.runtimeReady
-                ? "No address assigned"
-                : "Simulation state unavailable."}
+          <span className="dhcp-lease-primary">
+            {lease ? (
+              <>
+                Assigned IPv4: <code>{lease.ip}</code>
+              </>
+            ) : s.runtimeReady ? (
+              "No address assigned"
+            ) : (
+              "Simulation state unavailable."
+            )}
           </span>
           {lease && (
             <span className="field-hint">
-              /{lease.prefix} · Gateway {lease.gateway} · No expiration
+              <code>/{lease.prefix}</code> · Gateway{" "}
+              <code>{lease.gateway}</code> · No expiration
             </span>
           )}
         </div>
