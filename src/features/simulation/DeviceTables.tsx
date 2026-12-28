@@ -54,7 +54,7 @@ export function DeviceTables({ controller }: { controller: AppController }) {
       </p>
       {device.kind === "router" && (
         <>
-          <h3>Routing table</h3>
+          <h3 className="table-heading" data-table="routing">Routing table</h3>
           <table>
             <thead>
               <tr>
@@ -120,7 +120,14 @@ export function DeviceTables({ controller }: { controller: AppController }) {
       )}
       {device.kind !== "hub" && (
         <>
-          <h3>
+          <h3
+            className="table-heading"
+            data-table={
+              device.kind === "switch" || device.kind === "bridge"
+                ? "mac"
+                : "arp"
+            }
+          >
             {device.kind === "switch" || device.kind === "bridge"
               ? "MAC address table"
               : "ARP cache"}
@@ -162,7 +169,7 @@ export function DeviceTables({ controller }: { controller: AppController }) {
       {device.kind === "router" && (
         <>
           <NatTable controller={controller} deviceId={device.id} />
-          <h3>DHCP leases</h3>
+          <h3 className="table-heading" data-table="dhcp">DHCP leases</h3>
           {Object.values(runtime.dhcpLeases)
             .filter((l) => l.scopeId.startsWith(device.id + "/"))
             .map((l) => (

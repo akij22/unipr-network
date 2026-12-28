@@ -102,7 +102,7 @@ export function SavedNetworks({
             </div>
           ) : (
             !s.issue && (
-              <p>
+              <p className="saved-empty">
                 No saved networks yet. Build a network and use Save to keep its
                 configuration.
               </p>

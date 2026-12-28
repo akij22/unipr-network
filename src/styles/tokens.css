@@ -1,88 +1,201 @@
-/* 3D network lab · dark tokens.
- * Theme: tweakcn "India" dark preset (cmkr1zzlc000j04lb9iz9g43m) — saffron
- * primary #ff9933 on near-black, Plus Jakarta Sans, square-ish radii.
- * Surface adaptation: the preset's card (#050505) is nearly indistinguishable
- * from its background (#0a0a0a), so panels sit between the preset's popover
- * (#1a1a1a) and secondary (#262626) steps to keep canvas / panel / raised
- * hierarchy legible. Semantic warning/success/error and the network segment
- * blues stay outside the theme; packet data uses JetBrains Mono.
- * Scene colors are named in scene-tokens.ts. */
+/* UniPRNetwork · India dark lab color & design tokens.
+ * Single source of truth for all surfaces, text, accents, protocol chromatics,
+ * network segment hues, terminal syntax, shadows, radii, and motion.
+ *
+ * Theme foundation: tweakcn "India" dark preset (cmkr1zzlc000j04lb9iz9g43m) —
+ * saffron primary (#ff9933) and accent (#fa7d00) on near-black neutral surfaces,
+ * Plus Jakarta Sans for UI copy, JetBrains Mono for addresses/headers/CLI.
+ *
+ * Color dosage (Operate mode):
+ * - Neutrals own chrome and canvas; saffron is reserved for primary actions,
+ *   active selection, keyboard focus, and Simulation Mode accenting.
+ * - Protocol chromatics encode OSI layers & traffic types consistently across
+ *   the topology canvas, Event Summary, Packet Inspector, Protocol Details,
+ *   and Host Terminal.
+ * - Network segment hues avoid error red (~24 deg) and primary saffron (~55 deg).
+ * - Every foreground/background text pair meets WCAG AA (>= 4.5:1). */
 :root {
-  /* Surfaces: theme background (#0a0a0a), popover (#1a1a1a) and secondary
-   * (#262626); the nearly-invisible preset card (#050505) is lifted to
-   * #101010 so the canvas ground stays readable against the page. */
+  color-scheme: dark;
+
+  /* ── Neutral surface hierarchy ─────────────────────────────────────────── */
   --color-paper: #0a0a0a;
   --color-field: #101010;
+  --color-surface: #151515;
   --color-panel: #1a1a1a;
   --color-raised: #262626;
-  /* Text: theme foreground, with a body step between it and muted-foreground. */
+  --color-glass: rgba(26, 26, 26, 0.94);
+  --color-backdrop: rgba(10, 10, 10, 0.92);
+
+  /* Subtle dark-surface elevation overlays */
+  --color-surface-subtle: rgba(255, 255, 255, 0.025);
+  --color-surface-hover: rgba(255, 255, 255, 0.05);
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-hover: rgba(255, 255, 255, 0.16);
+  --color-inset-highlight: rgba(255, 255, 255, 0.06);
+
+  /* ── Text hierarchy ────────────────────────────────────────────────────── */
   --color-ink: #ebebeb;
   --color-body: #cccccc;
   --color-muted: #999999;
-  /* Lines: theme border and input. */
-  --color-rule: #212121;
-  --color-rule-strong: #383838;
-  --color-glass: rgba(26, 26, 26, 0.94);
-  /* Interactive accent: theme accent foreground (#fa7d00) over accent wash
-   * (#331f0a); primary buttons use the theme primary #ff9933 with the preset's
-   * dark on-primary so the label stays legible on hover. */
+
+  /* ── Structural hairlines ──────────────────────────────────────────────── */
+  --color-rule: #242424;
+  --color-rule-strong: #3a3a3a;
+
+  /* ── Brand & interactive accent (Saffron) ──────────────────────────────── */
+  --color-primary: #ff9933;
   --color-accent: #fa7d00;
   --color-accent-bg: #331f0a;
-  --color-primary: #ff9933;
+  --color-accent-wash: rgba(250, 125, 0, 0.14);
+  --color-accent-border: rgba(255, 153, 51, 0.36);
   --color-on-primary: #2e1700;
-  /* Simulation mode keeps the neutral canvas and chrome: no ambient orange
-   * halo, wash or grid. Packet tones and the playback row mark the mode. */
-  --color-sim-field: var(--color-field);
-  --color-sim-glow-top: transparent;
-  --color-sim-glow-center: transparent;
+  --color-focus: #fa7d00;
+
+  /* ── Simulation Mode atmosphere (distinct from cool neutral Edit Mode) ─── */
+  --color-sim-field: #12100e;
+  --color-sim-glow-top: rgba(250, 125, 0, 0.09);
+  --color-sim-glow-center: rgba(255, 153, 51, 0.025);
   --color-sim-grid: transparent;
-  --color-sim-grid-dot: var(--color-rule-strong);
-  --color-sim-chrome: var(--color-panel);
-  --color-sim-border: var(--color-rule-strong);
+  --color-sim-grid-dot: #4a3a2a;
+  --color-sim-chrome: #1d1915;
+  --color-sim-border: rgba(250, 125, 0, 0.34);
   --color-sim-badge-bg: rgba(250, 125, 0, 0.16);
   --color-sim-badge-border: rgba(250, 125, 0, 0.45);
-  --color-sim-event-border: rgba(250, 125, 0, 0.44);
-  --color-sim-event-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.72);
-  --color-composer-shadow: 0 22px 44px -20px rgba(0, 0, 0, 0.78);
-  /* Network segments: blue-tinted A stays a deliberate protocol/segment
-   * identity, not the UI accent; neutral B as before. */
-  --color-network-a: oklch(0.21 0.06 268);
-  --color-network-a-line: oklch(0.42 0.15 266);
-  --color-network-b: #262626;
-  --color-network-b-line: #5c5c5c;
-  /* Semantic colors are outside the theme; warning/success keep their meaning. */
+  --color-sim-event-border: rgba(250, 125, 0, 0.42);
+
+  /* ── Semantic status hues (always paired with icon + text) ─────────────── */
+  --color-info: oklch(0.8 0.115 232);
+  --color-info-bg: oklch(0.24 0.05 232);
   --color-amber: oklch(0.85 0.125 80);
   --color-amber-bg: oklch(0.3 0.045 80);
   --color-good: oklch(0.82 0.11 160);
   --color-good-bg: oklch(0.24 0.05 160);
-  --color-error: oklch(0.69 0.2 23.91);
+  --color-error: oklch(0.71 0.19 24);
   --color-error-bg: oklch(0.26 0.06 24);
-  --color-focus: #fa7d00;
-  --color-backdrop: #0a0a0aeb;
+
+  /* ── Unified protocol & OSI layer chromatics ─────────────────────────────
+   * Shared across canvas packet flow, Event Summary, Packet Inspector,
+   * Protocol Details, and Device Tables. All text pairs exceed WCAG AA. */
+  --color-proto-ethernet: oklch(0.78 0.05 245);
+  --color-proto-ethernet-bg: oklch(0.24 0.025 245);
+  --color-proto-ethernet-border: oklch(0.48 0.05 245 / 0.55);
+
+  --color-proto-arp: oklch(0.86 0.125 86);
+  --color-proto-arp-bg: oklch(0.27 0.05 86);
+  --color-proto-arp-border: oklch(0.62 0.11 86 / 0.55);
+  --color-proto-arp-wash: oklch(0.86 0.125 86 / 0.07);
+
+  --color-proto-ipv4: oklch(0.76 0.125 252);
+  --color-proto-ipv4-bg: oklch(0.24 0.06 252);
+  --color-proto-ipv4-border: oklch(0.54 0.12 252 / 0.55);
+
+  --color-proto-icmp: oklch(0.78 0.155 58);
+  --color-proto-icmp-bg: oklch(0.26 0.06 58);
+  --color-proto-icmp-border: oklch(0.62 0.14 58 / 0.55);
+  --color-proto-icmp-wash: oklch(0.78 0.155 58 / 0.07);
+
+  --color-proto-reply: oklch(0.84 0.12 164);
+  --color-proto-reply-bg: oklch(0.24 0.05 164);
+  --color-proto-reply-border: oklch(0.56 0.1 164 / 0.55);
+  --color-proto-reply-wash: oklch(0.84 0.12 164 / 0.07);
+
+  --color-proto-dhcp: oklch(0.8 0.115 232);
+  --color-proto-dhcp-bg: oklch(0.24 0.05 232);
+  --color-proto-dhcp-border: oklch(0.54 0.1 232 / 0.55);
+  --color-proto-dhcp-wash: oklch(0.8 0.115 232 / 0.07);
+
+  --color-proto-nat: oklch(0.78 0.13 306);
+  --color-proto-nat-bg: oklch(0.25 0.06 306);
+  --color-proto-nat-border: oklch(0.54 0.12 306 / 0.55);
+
+  --color-proto-error-wash: oklch(0.71 0.19 24 / 0.09);
+
+  /* Canvas flow badge & marker ink tokens */
+  --color-flow-label-bg: #161514;
+  --color-flow-casing: #141210;
+  --color-flow-marker-ink: #1a140f;
+
+  /* ── Network prefix & segment identity ───────────────────────────────────
+   * PrefixExplorer blue network bits harmonize with --color-proto-ipv4.
+   * Deterministic broadcast-domain hues avoid error red (~24) & saffron (~55). */
+  --color-network-a: oklch(0.24 0.06 252);
+  --color-network-a-line: oklch(0.55 0.13 252);
+  --color-network-b: #262626;
+  --color-network-b-line: #5c5c5c;
+
+  --color-net-0: oklch(0.74 0.14 248);
+  --color-net-0-fill: oklch(0.32 0.08 248 / 0.22);
+  --color-net-0-soft: oklch(0.32 0.08 248 / 0.1);
+
+  --color-net-1: oklch(0.77 0.12 172);
+  --color-net-1-fill: oklch(0.32 0.07 172 / 0.22);
+  --color-net-1-soft: oklch(0.32 0.07 172 / 0.1);
+
+  --color-net-2: oklch(0.75 0.14 298);
+  --color-net-2-fill: oklch(0.32 0.08 298 / 0.22);
+  --color-net-2-soft: oklch(0.32 0.08 298 / 0.1);
+
+  --color-net-3: oklch(0.8 0.13 128);
+  --color-net-3-fill: oklch(0.34 0.07 128 / 0.22);
+  --color-net-3-soft: oklch(0.34 0.07 128 / 0.1);
+
+  --color-net-4: oklch(0.74 0.15 342);
+  --color-net-4-fill: oklch(0.32 0.08 342 / 0.22);
+  --color-net-4-soft: oklch(0.32 0.08 342 / 0.1);
+
+  --color-net-5: oklch(0.78 0.11 206);
+  --color-net-5-fill: oklch(0.32 0.07 206 / 0.22);
+  --color-net-5-soft: oklch(0.32 0.07 206 / 0.1);
+
+  /* ── Host terminal syntax tokens ───────────────────────────────────────── */
+  --color-term-host: var(--color-primary);
+  --color-term-sep: var(--color-muted);
+  --color-term-path: var(--color-proto-dhcp);
+  --color-term-verb: var(--color-good);
+  --color-term-output: var(--color-body);
+
+  /* ── Legacy scene / utility tokens ─────────────────────────────────────── */
   --color-device-shell: oklch(0.62 0 0);
   --color-device-face: oklch(0.38 0 0);
   --color-device-edge: oklch(0.78 0 0);
   --color-transparent: transparent;
   --color-current: currentColor;
-  /* Typography: Plus Jakarta Sans for interface text (the theme sans),
-   * JetBrains Mono for addresses and packet data. */
+
+  /* ── Elevation shadows ─────────────────────────────────────────────────── */
+  --shadow-none: none;
+  --shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --shadow-modal: 0 22px 44px -20px rgba(0, 0, 0, 0.78);
+  --shadow-dock: 0 -8px 28px rgba(0, 0, 0, 0.32);
+  --shadow-label: 0 4px 12px rgba(0, 0, 0, 0.48);
+  --color-sim-event-shadow: 0 10px 24px -14px rgba(0, 0, 0, 0.72);
+  --color-composer-shadow: var(--shadow-modal);
+
+  /* ── Typography ────────────────────────────────────────────────────────── */
   --font-display: "Plus Jakarta Sans", "Inter", sans-serif;
   --font-body: "Plus Jakarta Sans", "Inter", sans-serif;
   --font-mono: "JetBrains Mono", monospace;
+  --text-sm: 12px;
+  --text-body: 14px;
+  --text-title: 24px;
+
+  /* ── Spacing ───────────────────────────────────────────────────────────── */
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 16px;
   --space-lg: 24px;
   --space-xl: 32px;
   --space-2xl: 48px;
-  /* Theme radius: 0, kept compact and near-square; small radii only where they
-   * aid legibility of interactive targets and media marks. */
-  --radius-tight: 3px;
-  --radius-control: 4px;
-  --radius-panel: 6px;
-  --text-sm: 12px;
-  --text-body: 14px;
-  --text-title: 24px;
+
+  /* ── Closed radius scale ───────────────────────────────────────────────── */
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-tight: var(--radius-xs);
+  --radius-control: var(--radius-sm);
+  --radius-panel: var(--radius-md);
+
+  /* ── Motion ────────────────────────────────────────────────────────────── */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);

@@ -17,6 +17,7 @@ export function ProtocolDetails({
     <dialog
       ref={ref}
       className="protocol-dialog"
+      data-protocol={protocol}
       onClose={onClose}
       onCancel={onClose}
     >

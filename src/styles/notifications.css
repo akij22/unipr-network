@@ -21,7 +21,7 @@
   align-items: start;
   gap: 3px 11px;
   padding: 12px 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-rule-strong);
   background: color-mix(in oklch, var(--color-panel) 90%, transparent);
   color: var(--color-body);
@@ -29,8 +29,8 @@
   font-size: 13px;
   line-height: 1.5;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 10px 24px -18px rgba(0, 0, 0, 0.8);
+    inset 0 1px 0 var(--color-surface-hover),
+    var(--shadow-popover);
   animation: unipr-alert-enter 220ms var(--ease-out) both;
 }
 
@@ -114,8 +114,7 @@
 
 /* Semantic Alert variants */
 
-[data-slot="alert"].unipr-alert--default,
-[data-slot="alert"].unipr-alert--info {
+[data-slot="alert"].unipr-alert--default {
   border-color: color-mix(in oklch, var(--color-rule-strong) 85%, var(--color-ink) 15%);
   background: linear-gradient(
     135deg,
@@ -124,9 +123,22 @@
   );
 }
 
+[data-slot="alert"].unipr-alert--info {
+  border-color: color-mix(in oklch, var(--color-info) 40%, var(--color-rule-strong));
+  background: linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--color-info-bg) 78%, var(--color-panel)),
+    color-mix(in oklch, var(--color-info-bg) 45%, var(--color-panel))
+  );
+}
+
 [data-slot="alert"].unipr-alert--info > svg,
 [data-slot="alert"].unipr-alert--info .unipr-alert-body > svg {
-  color: var(--color-accent);
+  color: var(--color-info);
+}
+
+[data-slot="alert"].unipr-alert--info [data-slot="alert-description"] {
+  color: color-mix(in oklch, var(--color-info) 38%, var(--color-ink));
 }
 
 [data-slot="alert"].unipr-alert--warning {
@@ -138,7 +150,7 @@
   );
   box-shadow:
     inset 0 1px 0 color-mix(in oklch, var(--color-amber) 14%, transparent),
-    0 12px 26px -18px rgba(0, 0, 0, 0.85);
+    var(--shadow-popover);
 }
 
 [data-slot="alert"].unipr-alert--warning > svg,
@@ -160,7 +172,7 @@
   );
   box-shadow:
     inset 0 1px 0 color-mix(in oklch, var(--color-error) 16%, transparent),
-    0 12px 26px -18px rgba(0, 0, 0, 0.85);
+    var(--shadow-popover);
 }
 
 [data-slot="alert"].unipr-alert--destructive > svg,
@@ -201,7 +213,7 @@
   gap: 8px;
   margin: 4px 0 0;
   padding: 7px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   border: 1px solid color-mix(in oklch, var(--color-error) 40%, transparent);
   background: color-mix(in oklch, var(--color-error-bg) 74%, transparent);
   color: var(--color-error);
@@ -250,16 +262,15 @@
   gap: 12px;
   width: var(--width);
   padding: 13px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--color-rule-strong);
   background: color-mix(in oklch, var(--color-panel) 94%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   color: var(--color-ink);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 20px 44px -18px rgba(0, 0, 0, 0.88),
-    0 4px 14px -6px rgba(0, 0, 0, 0.6);
+    inset 0 1px 0 var(--color-inset-highlight),
+    var(--shadow-modal);
   transition:
     transform 320ms var(--ease-out),
     opacity 240ms var(--ease-out),
@@ -284,7 +295,7 @@
   );
   box-shadow:
     inset 0 1px 0 color-mix(in oklch, var(--color-error) 18%, transparent),
-    0 22px 48px -18px rgba(0, 0, 0, 0.9),
+    var(--shadow-modal),
     0 0 0 1px color-mix(in oklch, var(--color-error) 12%, transparent);
 }
 
@@ -297,7 +308,7 @@
   );
   box-shadow:
     inset 0 1px 0 color-mix(in oklch, var(--color-amber) 18%, transparent),
-    0 22px 48px -18px rgba(0, 0, 0, 0.9);
+    var(--shadow-modal);
 }
 
 [data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="success"] {
@@ -309,15 +320,15 @@
   );
   box-shadow:
     inset 0 1px 0 color-mix(in oklch, var(--color-good) 16%, transparent),
-    0 22px 48px -18px rgba(0, 0, 0, 0.9);
+    var(--shadow-modal);
 }
 
 [data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="info"] {
-  border-color: color-mix(in oklch, var(--color-accent) 42%, var(--color-rule-strong));
+  border-color: color-mix(in oklch, var(--color-info) 44%, var(--color-rule-strong));
   background: linear-gradient(
     135deg,
-    color-mix(in oklch, var(--color-accent-bg) 68%, var(--color-panel)),
-    color-mix(in oklch, var(--color-panel) 96%, var(--color-accent-bg))
+    color-mix(in oklch, var(--color-info-bg) 72%, var(--color-panel)),
+    color-mix(in oklch, var(--color-panel) 95%, var(--color-info-bg))
   );
 }
 
@@ -328,12 +339,12 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   margin: 0;
   padding: 0;
   flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--color-surface-hover);
+  border: 1px solid var(--color-border-subtle);
 }
 
 [data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast:has([data-description]) [data-icon] {
@@ -367,9 +378,9 @@
 }
 
 [data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast[data-type="info"] [data-icon] {
-  color: var(--color-accent);
-  background: color-mix(in oklch, var(--color-accent) 16%, transparent);
-  border-color: color-mix(in oklch, var(--color-accent) 32%, transparent);
+  color: var(--color-info);
+  background: color-mix(in oklch, var(--color-info) 16%, transparent);
+  border-color: color-mix(in oklch, var(--color-info) 32%, transparent);
 }
 
 [data-sonner-toaster].unipr-toaster [data-sonner-toast][data-styled="true"].unipr-toast [data-content] {
@@ -417,7 +428,7 @@
   min-height: 32px;
   height: auto;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   border: 1px solid var(--color-rule-strong);
   background: color-mix(in oklch, var(--color-raised) 88%, transparent);
   color: var(--color-ink);
@@ -460,7 +471,7 @@
   width: 26px;
   height: 26px;
   padding: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   border: 1px solid transparent;
   background: transparent;
   color: var(--color-muted);

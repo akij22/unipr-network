@@ -2,20 +2,20 @@
  * Pre-emit critique: philosophy 5, hierarchy 5, execution 5, specificity 5, restraint 5, variety 4.
  * Tokens come from the approved dark palette plus locked Option E packet-flow tokens. */
 .flow-surface {
-  --flow-request: #ffa537;
-  --flow-request-wash: rgba(255, 165, 55, 0.06);
-  --flow-reply: #72e6ba;
-  --flow-reply-wash: rgba(114, 230, 186, 0.06);
-  --flow-arp: #ffd36a;
-  --flow-arp-wash: rgba(255, 211, 106, 0.06);
-  --flow-dhcp: #7cc4ff;
-  --flow-dhcp-wash: rgba(124, 196, 255, 0.06);
+  --flow-request: var(--color-proto-icmp);
+  --flow-request-wash: var(--color-proto-icmp-wash);
+  --flow-reply: var(--color-proto-reply);
+  --flow-reply-wash: var(--color-proto-reply-wash);
+  --flow-arp: var(--color-proto-arp);
+  --flow-arp-wash: var(--color-proto-arp-wash);
+  --flow-dhcp: var(--color-proto-dhcp);
+  --flow-dhcp-wash: var(--color-proto-dhcp-wash);
   --flow-error: var(--color-error);
-  --flow-error-wash: rgba(255, 110, 90, 0.08);
-  --flow-label-bg: #161514;
-  --flow-casing: #17130f;
-  --flow-marker-ink: #1b1510;
-  --flow-label-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --flow-error-wash: var(--color-proto-error-wash);
+  --flow-label-bg: var(--color-flow-label-bg);
+  --flow-casing: var(--color-flow-casing);
+  --flow-marker-ink: var(--color-flow-marker-ink);
+  --flow-label-shadow: var(--shadow-label);
   --flow-tone: var(--flow-request);
   --flow-tone-wash: var(--flow-request-wash);
   --flow-fade: 180ms ease-in-out;
@@ -51,10 +51,15 @@
 .flow-surface .react-flow {
   background: transparent;
 }
-/* Simulation mode keeps the canvas ground neutral: no ambient halo. */
+/* Simulation mode adds a subtle warm obsidian canopy below Top Chrome while
+ * keeping the working canvas dark and high-contrast for packet tones. */
 .canvas-app[data-simulation-visible="true"] .flow-surface {
   background-color: var(--color-sim-field);
-  background-image: none;
+  background-image: radial-gradient(
+    ellipse 72% 200px at 50% 0%,
+    var(--color-sim-glow-top),
+    transparent 74%
+  );
 }
 .canvas-app[data-simulation-visible="true"] .flow-surface .react-flow__background pattern circle {
   fill: var(--color-sim-grid-dot);
@@ -94,7 +99,7 @@
   content: "";
   position: absolute;
   inset: -6px -8px 2px -8px;
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--flow-tone-wash);
   border: 1.5px solid var(--flow-tone);
   opacity: 0;
@@ -149,7 +154,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 7px;
+  border-radius: var(--radius-panel);
   background: var(--flow-label-bg);
   border: 1px solid var(--flow-tone);
   color: var(--flow-tone);
@@ -181,10 +186,10 @@
   transition: filter var(--dur-short);
 }
 .flow-device:hover .flow-device-icon {
-  filter: drop-shadow(0 0 6px var(--color-rule-strong));
+  filter: drop-shadow(0 2px 6px var(--color-rule-strong));
 }
 .flow-device.is-selected .flow-device-icon {
-  filter: drop-shadow(0 0 10px var(--color-accent));
+  filter: drop-shadow(0 0 6px var(--color-accent-border));
 }
 .flow-device-details {
   display: flex;
@@ -283,6 +288,7 @@
   border-radius: 50%;
   background: var(--color-accent);
   border: 2px solid var(--color-accent);
+  box-shadow: 0 0 0 2px var(--color-field);
   box-sizing: border-box;
   transform: translate(-50%, -50%);
   transition:
@@ -492,7 +498,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 7px;
+  border-radius: var(--radius-panel);
   background: var(--flow-label-bg);
   border: 1px solid var(--flow-tone);
   color: var(--flow-tone);

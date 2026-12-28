@@ -157,15 +157,21 @@ html, body, #root {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 44px;
+  min-height: 40px;
   padding: 8px 10px;
   border-color: transparent;
+  border-radius: var(--radius-panel);
   background: transparent;
   font-size: 13px;
   font-weight: 500;
   text-align: start;
 }
-.topbar-item:hover {
+@media (pointer: coarse) {
+  .topbar-item {
+    min-height: 44px;
+  }
+}
+.topbar-item:hover:not(:disabled) {
   border-color: transparent;
   background: var(--color-raised);
 }
@@ -261,14 +267,14 @@ html, body, #root {
   box-shadow: 0 0 0 2px var(--color-accent-bg);
 }
 .canvas-app[data-simulation-visible="true"] .topbar-start {
+  background: var(--color-raised);
+  border-color: var(--color-rule-strong);
+  color: var(--color-body);
+}
+.canvas-app[data-simulation-visible="true"] .topbar-start:hover:not(:disabled) {
   background: var(--color-accent-bg);
   border-color: var(--color-accent);
   color: var(--color-primary);
-}
-.canvas-app[data-simulation-visible="true"] .topbar-start:hover:not(:disabled) {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
 }
 .topbar-status {
   margin: 0;
@@ -285,7 +291,7 @@ html, body, #root {
   gap: 14px;
   height: var(--playback-height);
   padding-inline: var(--overlay-gap);
-  background: var(--color-panel);
+  background: var(--color-sim-chrome);
   border-top: 1px solid var(--color-rule);
 }
 .canvas-app .timeline {
@@ -321,11 +327,15 @@ html, body, #root {
   transition: border-color var(--dur-mode) var(--ease-out);
 }
 .canvas-app[data-simulation-visible="true"] .packet-inspector {
-  border-color: var(--color-sim-border);
+  border-color: var(--color-rule-strong);
 }
 .panel-switch { flex: none; }
 .panel-switch button { flex: 1; background: var(--color-panel); }
-.panel-switch button[aria-pressed="true"] { color: var(--color-accent); }
+.panel-switch button[aria-pressed="true"] {
+  background: var(--color-accent-wash);
+  border-color: var(--color-accent-border);
+  color: var(--color-primary);
+}
 .canvas-app .inspector-stack,
 .canvas-app .inspector { position: static; max-height: none; margin: 0; }
 .canvas-app .inspector-stack { flex: 0 1 auto; }
@@ -472,9 +482,12 @@ html, body, #root {
 .topbar-popover, .canvas-app .ping-composer, .canvas-app .connection-guide,
 .canvas-app .packet-inspector, .canvas-app .protocol-dialog {
   border: 1px solid var(--color-rule-strong);
-  border-radius: 12px;
-  box-shadow: 0 10px 32px rgb(0 0 0 / 28%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
   background: var(--color-panel);
+}
+.canvas-app .connection-guide {
+  border-color: var(--color-accent-border);
 }
 .canvas-app .ping-composer, .canvas-app .connection-guide { width: min(390px, calc(100% - 2 * var(--overlay-gap))); }
 .quick-ping, .device-rail, .catalog-close { display: none; }
@@ -493,7 +506,7 @@ html, body, #root {
     padding: 6px;
     background: var(--color-panel);
     border: 1px solid var(--color-rule-strong);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
   .device-rail button { display: grid; place-items: center; padding: 6px; font-size: 12px; }
   .device-rail img { width: 40px; height: 36px; object-fit: contain; }
@@ -506,7 +519,7 @@ html, body, #root {
     margin-left: 12px;
     min-height: 36px;
     padding: 6px 16px;
-    border-radius: 8px;
+    border-radius: var(--radius-panel);
     background: var(--color-primary);
     color: var(--color-on-primary);
     font-weight: 700;
@@ -523,7 +536,7 @@ html, body, #root {
     padding: 4px;
     background: var(--color-panel);
     border: 1px solid var(--color-rule-strong);
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
   .device-rail button:not(.catalog-close) {
     display: grid;
@@ -533,7 +546,7 @@ html, body, #root {
     padding: 8px 0;
     background: transparent;
     border: none;
-    border-radius: 8px;
+    border-radius: var(--radius-panel);
     color: var(--color-body);
     font-size: 12px;
   }
@@ -551,9 +564,9 @@ html, body, #root {
 .canvas-app .ping-composer summary { font-size: 16px; font-weight: 600; }
 .canvas-app .ping-form { margin: 12px 0 0; gap: 12px; }
 .canvas-app .ping-form :is(select, input), .save-dialog input {
-  border-radius: 6px;
+  border-radius: var(--radius-panel);
   background: var(--color-field);
   border-color: var(--color-rule-strong);
 }
-.saved-list button { border-radius: 8px; padding: 12px 16px; }
+.saved-list button { border-radius: var(--radius-panel); padding: 12px 14px; }
 .saved-list button span { font-size: 12px; }

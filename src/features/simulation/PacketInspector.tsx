@@ -126,8 +126,19 @@ export function PacketInspector({
       ) : (
         <>
           <div className="packet-cards">
-            {layers.map((layer) => (
-              <div className="packet-card" key={layer}>
+            {layers.map((layer) => {
+              const cardProtocol =
+                layer === "icmp" &&
+                after.payload.kind === "ipv4" &&
+                after.payload.payload.kind === "icmp"
+                  ? after.payload.payload.type === 0
+                    ? "icmp-reply"
+                    : after.payload.payload.type === 8
+                      ? "icmp"
+                      : "icmp-error"
+                  : layer;
+              return (
+              <div className="packet-card" data-protocol={cardProtocol} key={layer}>
                 <button
                   className="packet-card-title"
                   onClick={() => {
@@ -167,7 +178,8 @@ export function PacketInspector({
                   );
                 })}
               </div>
-            ))}
+              );
+            })}
           </div>
           <p className="packet-note">
             Frame {after.id} · Message {after.rootId}.{" "}
