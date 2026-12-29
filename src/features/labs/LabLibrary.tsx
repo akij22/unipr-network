@@ -1,3 +1,4 @@
+import { completion } from "./completion";
 import { useRef, useState } from "react";
 import {
   ArrowUpRightIcon,
@@ -70,10 +71,7 @@ export function LabLibrary({
   const renderCard = (lab: Lab) => {
     const active = s.lab?.id === lab.id;
     const isChallenge = lab.kind === "challenge";
-    const solvedNow = active && isChallenge && s.checkResult?.kind === "solved";
-    const solvedStored = isChallenge && s.solvedChallengeIds.includes(lab.id);
-    const solvedPreviously = active && solvedStored && !solvedNow;
-    const solved = solvedNow || (!active && solvedStored);
+    const { solved, solvedPreviously } = completion(s, lab);
     return (
       <Button
         key={lab.id}
@@ -247,9 +245,11 @@ export function LabLibrary({
                 >
                   Challenges
                 </h3>
-                <p className="m-0 text-xs leading-relaxed text-muted-foreground">
-                  {PROGRESS_SCOPE_NOTE}
-                </p>
+                {!s.progressMemoryOnly && (
+                  <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+                    {PROGRESS_SCOPE_NOTE}
+                  </p>
+                )}
                 <div className="grid gap-2">{challenges.map(renderCard)}</div>
               </section>
             )}

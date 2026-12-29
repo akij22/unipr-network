@@ -1,3 +1,4 @@
+import { completion } from "../features/labs/completion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BookOpenIcon,
@@ -5,6 +6,7 @@ import {
   CircleCheckIcon,
   FlaskConicalIcon,
   FolderOpenIcon,
+  HistoryIcon,
   LoaderCircleIcon,
   NetworkIcon,
   PlayIcon,
@@ -204,11 +206,7 @@ export function WorkspaceMenu({
       <div className="topbar-actions">
         {state.lab && onToggleLabBrief && (() => {
           const isChallenge = state.lab.kind === "challenge";
-          const solvedNow = isChallenge && state.checkResult?.kind === "solved";
-          const solvedPreviously =
-            isChallenge &&
-            !solvedNow &&
-            state.solvedChallengeIds.includes(state.lab.id);
+          const { solved: solvedNow, solvedPreviously } = completion(state, state.lab);
           const solvedLabel = solvedNow
             ? "Solved"
             : solvedPreviously
@@ -247,6 +245,8 @@ export function WorkspaceMenu({
                   className="animate-spin motion-reduce:animate-none"
                   aria-hidden="true"
                 />
+              ) : solvedPreviously ? (
+                <HistoryIcon size={16} aria-hidden="true" />
               ) : solvedLabel ? (
                 <CircleCheckIcon
                   size={16}
@@ -268,7 +268,7 @@ export function WorkspaceMenu({
                       : "topbar-lab-status text-foreground"
                   }
                 >
-                  {solvedLabel}
+                  Solved{solvedPreviously && <span className="lab-previous-label"> previously</span>}
                 </Badge>
               )}
             </Button>

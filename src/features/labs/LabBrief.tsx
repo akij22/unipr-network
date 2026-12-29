@@ -1,3 +1,4 @@
+import { completion } from "./completion";
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpenIcon,
@@ -150,9 +151,7 @@ export function LabBrief({
   if (!lab) return null;
 
   const isChallenge = lab.kind === "challenge";
-  const solvedNow = isChallenge && s.checkResult?.kind === "solved";
-  const solvedPreviously =
-    isChallenge && !solvedNow && s.solvedChallengeIds.includes(lab.id);
+  const { solved: solvedNow, solvedPreviously } = completion(s, lab);
   const visibleHints = isChallenge
     ? lab.hints.slice(0, Math.min(revealedHints, lab.hints.length))
     : [];

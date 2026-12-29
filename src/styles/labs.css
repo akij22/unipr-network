@@ -39,6 +39,8 @@
 }
 
 @media (min-width: 48rem) and (max-width: 59.99rem) {
+  .topbar:has(.topbar-lab) .topbar-status { display: none; }
+  .topbar:has(.topbar-lab) .topbar-brand-name { display: none; }
   .topbar-lab {
     max-width: 220px;
   }
@@ -51,8 +53,38 @@
     padding-inline: 0;
   }
 
-  .topbar-lab-label,
+  .topbar:has([data-lab-solved]) .topbar-brand {
+    display: none;
+  }
+
+  .topbar:has([data-lab-solved]) .topbar-actions {
+    gap: var(--space-xs);
+  }
+
+  .topbar-lab[data-lab-solved] {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .topbar:has([data-lab-solved]) .topbar-trigger {
+    padding-inline: var(--space-xs);
+  }
+
+  .topbar-lab-status .lab-previous-label {
+    display: none;
+  }
+
   .topbar-lab-status {
+    font-size: var(--text-xs);
+    padding-inline: 0;
+  }
+
+  .topbar:has([data-lab-solved]) .topbar-start {
+    min-width: 44px;
+  }
+
+  .topbar:has([data-lab-solved]) .topbar-start-label,
+  .topbar-lab-label {
     position: absolute;
     width: 1px;
     height: 1px;

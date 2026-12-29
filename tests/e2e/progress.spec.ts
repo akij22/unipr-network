@@ -25,7 +25,16 @@ test("a previous solve survives reload without passing a fresh attempt", async (
   await page.getByRole("button", { name: "Check solution" }).click();
   await expect(page.locator(".lab-brief")).toContainText("Verification failed");
   await expect(status).toHaveAccessibleName(/Solved previously/i);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  for (const [width, height] of [[1440, 900], [390, 844], [844, 390], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    const help = await page.getByRole("button", { name: "Help", exact: true }).boundingBox();
+    expect(help!.x + help!.width, `Help overlaps the lab at ${width}px`).toBeLessThanOrEqual((await status.boundingBox())!.x);
+    const badge = status.locator(".topbar-lab-status");
+    await expect(badge).toBeInViewport({ ratio: 1 });
+    expect((await badge.boundingBox())!.width).toBeGreaterThan(30);
+    await expect(page.getByRole("button", { name: "Start simulation" })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
 });
 
 test("blocked progress writes keep the solve only for this page", async ({ page }) => {
@@ -39,6 +48,8 @@ test("blocked progress writes keep the solve only for this page", async ({ page 
   await solve(page);
   await expect(page.locator(".lab-brief")).toContainText("Progress cannot be saved in this browser");
   await menuAction(page, "Labs");
+  await expect(page.getByRole("dialog")).toContainText("Progress cannot be saved");
+  await expect(page.getByRole("dialog")).not.toContainText("remembers completed challenges");
   const card = page.getByRole("dialog").getByRole("button", { name: /Missing Default Gateway/ });
   await expect(card).toContainText("Solved");
   await page.reload();
