@@ -195,6 +195,15 @@
   --radius-control: var(--radius-sm);
   --radius-panel: var(--radius-md);
 
+  /* ── Closed z-index scale ──────────────────────────────────────────────── */
+  --z-canvas: 0;
+  --z-overlay: 10;
+  --z-dock: 20;
+  --z-rail: 30;
+  --z-chrome: 40;
+  --z-popover: 50;
+  --z-toast: 60;
+
   /* ── Motion ────────────────────────────────────────────────────────────── */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in: cubic-bezier(0.7, 0, 0.84, 0);

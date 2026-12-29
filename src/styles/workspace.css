@@ -490,27 +490,7 @@ html, body, #root {
   border-color: var(--color-accent-border);
 }
 .canvas-app .ping-composer, .canvas-app .connection-guide { width: min(390px, calc(100% - 2 * var(--overlay-gap))); }
-.quick-ping, .device-rail, .catalog-close { display: none; }
-@media (max-width: 59.99rem), (max-height: 500px) {
-  .device-rail[data-open="true"] {
-    position: absolute;
-    z-index: 27;
-    top: var(--overlay-top);
-    left: var(--overlay-gap);
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 4px;
-    width: min(320px, calc(100% - 2 * var(--overlay-gap)));
-    max-height: calc(100dvh - var(--overlay-top) - var(--terminal-status-height));
-    overflow: auto;
-    padding: 6px;
-    background: var(--color-panel);
-    border: 1px solid var(--color-rule-strong);
-    border-radius: var(--radius-lg);
-  }
-  .device-rail button { display: grid; place-items: center; padding: 6px; font-size: 12px; }
-  .device-rail img { width: 40px; height: 36px; object-fit: contain; }
-}
+.quick-ping { display: none; }
 @media (min-width: 60rem) and (min-height: 501px) {
   .quick-ping {
     display: flex;
@@ -525,34 +505,6 @@ html, body, #root {
     font-weight: 700;
   }
   .quick-ping svg { width: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
-  .device-rail {
-    display: grid;
-    position: absolute;
-    top: var(--overlay-top);
-    left: var(--overlay-gap);
-    z-index: 3;
-    max-height: calc(100dvh - var(--overlay-top) - var(--terminal-height) - var(--overlay-gap));
-    overflow: auto;
-    padding: 4px;
-    background: var(--color-panel);
-    border: 1px solid var(--color-rule-strong);
-    border-radius: var(--radius-lg);
-  }
-  .device-rail button:not(.catalog-close) {
-    display: grid;
-    justify-items: center;
-    gap: 3px;
-    width: 70px;
-    padding: 8px 0;
-    background: transparent;
-    border: none;
-    border-radius: var(--radius-panel);
-    color: var(--color-body);
-    font-size: 12px;
-  }
-  .device-rail button:focus-visible { outline-offset: -2px; }
-  .device-rail button:hover, .device-rail button:focus-visible { background: var(--color-raised); color: var(--color-primary); }
-  .device-rail img { width: 40px; height: 36px; object-fit: contain; }
   .canvas-app :is(.connection-guide, .ping-composer, .event-summary) { left: calc(96px + var(--overlay-gap)); }
 }
 @media (max-width: 30rem) {

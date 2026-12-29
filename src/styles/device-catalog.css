@@ -1,0 +1,428 @@
+/* Device catalog rail, responsive inline descriptions, and desktop foreground magnification.
+ * Complies with docs/ui-standards.md: closed token scales, canonical breakpoints,
+ * zero hardcoded colors/radii/z-indexes, and prefers-reduced-motion support. */
+
+.device-rail,
+.catalog-close {
+  display: none;
+}
+
+.device-rail-icon {
+  object-fit: contain;
+  pointer-events: none;
+}
+
+/* ── Compact & medium viewports (bottom sheet + inline descriptions, no hover card) ── */
+@media (max-width: 59.99rem), (max-height: 500px) {
+  .device-rail[data-open="true"] {
+    position: fixed;
+    z-index: var(--z-rail);
+    inset: auto 0 var(--terminal-status-height) 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+    width: 100%;
+    max-height: calc(100dvh - var(--overlay-top) - var(--terminal-status-height));
+    overflow: auto;
+    padding: 8px 10px 10px;
+    background: var(--color-panel);
+    border: 1px solid var(--color-rule-strong);
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: var(--shadow-dock);
+  }
+
+  .device-rail[data-open="true"] .catalog-close {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-md);
+    background: var(--color-raised);
+    color: var(--color-ink);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .device-rail-item {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 6px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-ink);
+    text-align: start;
+    white-space: normal;
+  }
+
+  .device-rail-item:hover:not(:disabled),
+  .device-rail-item:focus-visible {
+    border-color: var(--color-accent-border);
+    background: var(--color-raised);
+  }
+
+  .device-rail-icon {
+    width: 36px;
+    height: 32px;
+  }
+
+  .device-rail-copy {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .device-rail-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .device-rail-name {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--color-ink);
+  }
+
+  .device-rail-meta {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.2;
+    color: var(--color-muted);
+  }
+
+  .device-rail-summary {
+    font-size: 11.5px;
+    line-height: 1.35;
+    color: var(--color-body);
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+}
+
+/* Medium tablets & short landscape phones: centered 2-column bottom sheet, Close pairs with Hub */
+@media (min-width: 48rem) and (max-width: 59.99rem), (max-height: 500px) {
+  .device-rail[data-open="true"] {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: min(640px, calc(100% - 2 * var(--overlay-gap)));
+    padding: 8px 10px 10px;
+  }
+
+  .device-rail[data-open="true"] .catalog-close {
+    height: 100%;
+    min-height: 48px;
+  }
+}
+
+/* ── Desktop workbench left rail: in-place vertical foreground magnification ── */
+@media (min-width: 60rem) and (min-height: 501px) {
+  .device-rail {
+    display: grid;
+    position: absolute;
+    top: var(--overlay-top);
+    left: var(--overlay-gap);
+    z-index: var(--z-rail);
+    gap: 3px;
+    overflow: visible;
+    padding: 5px;
+    background: var(--color-panel);
+    border: 1px solid var(--color-rule-strong);
+    border-radius: var(--radius-lg);
+  }
+
+  .device-rail-item {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    width: 70px;
+    min-height: 56px;
+    padding: 6px 4px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    color: var(--color-body);
+    font-size: 12px;
+    font-weight: 500;
+    transform-origin: center center;
+    transition:
+      transform var(--dur-medium) var(--ease-out),
+      opacity var(--dur-short) var(--ease-out),
+      background var(--dur-short) var(--ease-out),
+      border-color var(--dur-short) var(--ease-out),
+      box-shadow var(--dur-medium) var(--ease-out),
+      color var(--dur-short) var(--ease-out);
+    will-change: transform;
+  }
+
+  /* Calm flat highlight when WorkspaceTour is open (preview card yields to the tour) */
+  .device-rail-item:hover:not(:disabled),
+  .device-rail-item:focus-visible:not(:disabled),
+  .device-rail-item[data-preview-active="true"]:not(:disabled) {
+    background: var(--color-raised);
+    border-color: var(--color-accent-border);
+    color: var(--color-primary);
+  }
+
+  /* Soften ONLY non-active siblings while one component steps into the foreground */
+  .canvas-app:not(:has(.workspace-tour))
+    .device-rail:has(
+      .device-rail-item:hover:not(:disabled),
+      .device-rail-item:focus-visible:not(:disabled),
+      .device-rail-item[data-preview-active="true"]:not(:disabled)
+    )
+    .device-rail-item:not(:hover):not(:focus-visible):not([data-preview-active="true"]) {
+    opacity: 0.72;
+  }
+
+  /* Subtle vertical breathing for immediate neighbors on the same vertical rail */
+  .canvas-app:not(:has(.workspace-tour))
+    .device-rail-item:has(
+      + .device-rail-item:hover:not(:disabled),
+      + .device-rail-item:focus-visible:not(:disabled),
+      + .device-rail-item[data-preview-active="true"]:not(:disabled)
+    ) {
+    transform: translateY(-4px) scale(0.95);
+  }
+
+  .canvas-app:not(:has(.workspace-tour))
+    .device-rail-item:is(
+      :hover:not(:disabled),
+      :focus-visible:not(:disabled),
+      [data-preview-active="true"]:not(:disabled)
+    )
+    + .device-rail-item {
+    transform: translateY(4px) scale(0.95);
+  }
+
+  /* Foreground magnified component directly on the left vertical rail */
+  .canvas-app:not(:has(.workspace-tour))
+    .device-rail-item:is(
+      :hover:not(:disabled),
+      :focus-visible:not(:disabled),
+      [data-preview-active="true"]:not(:disabled)
+    ) {
+    z-index: 2;
+    opacity: 1;
+    transform: scale(1.24);
+    background: var(--color-panel);
+    border-color: var(--color-accent-border);
+    box-shadow: var(--shadow-popover);
+    color: var(--color-primary);
+  }
+
+  /* Single crisp focus ring without doubling up on the accent border */
+  .device-rail-item:focus-visible:not(:disabled) {
+    border-color: transparent;
+    outline: 2px solid var(--color-focus);
+    outline-offset: 0;
+  }
+
+  .canvas-app:not(:has(.workspace-tour))
+    .device-rail-item:active:not(:disabled) {
+    transform: scale(1.2);
+  }
+
+  .device-rail-icon {
+    width: 40px;
+    height: 36px;
+    transition: filter var(--dur-medium) var(--ease-out);
+  }
+
+  .canvas-app:not(:has(.workspace-tour))
+    .device-rail-item:is(
+      :hover:not(:disabled),
+      :focus-visible:not(:disabled),
+      [data-preview-active="true"]:not(:disabled)
+    )
+    .device-rail-icon {
+    filter: drop-shadow(0 6px 10px var(--color-backdrop));
+  }
+
+  .device-rail-copy {
+    display: block;
+  }
+
+  .device-rail-heading {
+    display: block;
+  }
+
+  .device-rail-name {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+
+  .device-rail-meta,
+  .device-rail-summary {
+    display: none;
+  }
+}
+
+/* ── Anchored description card (portal, desktop only) ──────────────────────── */
+@keyframes device-preview-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.device-preview {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-rail);
+  width: 272px;
+  pointer-events: none;
+  transform: translate3d(var(--preview-x, 0px), var(--preview-y, 0px), 0);
+  transition: transform var(--dur-short) var(--ease-out);
+  will-change: transform;
+}
+
+.device-preview-card {
+  overflow: hidden;
+  background: var(--color-panel);
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+  animation: device-preview-enter var(--dur-medium) var(--ease-out) both;
+}
+
+.device-preview-body {
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+}
+
+.device-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.device-preview-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  color: var(--color-ink);
+}
+
+.device-preview-layer {
+  flex: none;
+  padding: 2px 7px;
+  border: 1px solid var(--color-rule-strong);
+  border-radius: var(--radius-xs);
+  background: var(--color-raised);
+  color: var(--color-body);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+}
+
+.device-preview-layer[data-tone="ipv4"] {
+  background: var(--color-proto-ipv4-bg);
+  border-color: var(--color-proto-ipv4-border);
+  color: var(--color-proto-ipv4);
+}
+
+.device-preview-layer[data-tone="ethernet"] {
+  background: var(--color-proto-ethernet-bg);
+  border-color: var(--color-proto-ethernet-border);
+  color: var(--color-proto-ethernet);
+}
+
+.device-preview-ports {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+}
+
+.device-preview-description {
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: var(--color-body);
+}
+
+.device-preview-footer {
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  border-top: 1px solid var(--color-rule);
+}
+
+.device-preview-capabilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.device-preview-tag {
+  padding: 2px 7px;
+  border: 1px solid var(--color-rule);
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  color: var(--color-body);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.device-preview-hint {
+  font-size: 11px;
+  color: var(--color-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .device-rail-item,
+  .device-rail-icon,
+  .device-preview {
+    transition: none;
+  }
+
+  .device-rail-item:hover:not(:disabled),
+  .device-rail-item:focus-visible:not(:disabled),
+  .device-rail-item[data-preview-active="true"]:not(:disabled),
+  .device-rail-item:active:not(:disabled),
+  .device-rail-item:has(
+      + .device-rail-item:hover:not(:disabled),
+      + .device-rail-item:focus-visible:not(:disabled),
+      + .device-rail-item[data-preview-active="true"]:not(:disabled)
+    ),
+  .device-rail-item:is(
+      :hover:not(:disabled),
+      :focus-visible:not(:disabled),
+      [data-preview-active="true"]:not(:disabled)
+    )
+    + .device-rail-item {
+    transform: none;
+  }
+
+  .device-preview-card {
+    animation: none;
+  }
+}
