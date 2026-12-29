@@ -76,7 +76,10 @@ test("the suggested ping teaches the switch both host ports", async ({ page }) =
   }
   await page.getByRole("button", { name: /^Lab brief: Switched LAN$/i }).click();
   await expect(page.getByRole("button", { name: "Reset lab" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Device inspection" })).toBeHidden();
+  const inspector = page.getByRole("navigation", { name: "Device inspection" });
+  await expect(inspector).toBeHidden();
+  await page.getByRole("group", { name: "Switch 1", exact: true }).click();
+  await expect(inspector).toBeVisible();
 });
 
 test("resetting a modified lab requires confirmation", async ({ page }) => {

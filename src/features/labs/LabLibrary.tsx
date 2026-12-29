@@ -139,17 +139,17 @@ export function LabLibrary({
             {labs.map((lab) => {
               const active = s.lab?.id === lab.id;
               return (
-                <button
+                <Button
                   key={lab.id}
                   type="button"
+                  variant="surface"
+                  size="card"
                   className="lab-card"
                   disabled={s.busy}
                   onClick={() => handleSelectLab(lab)}
                 >
                   <span className="col-start-1 flex items-center gap-2">
-                    <Badge variant="default">
-                      {lab.kind === "preset" ? "Preset" : "Challenge"}
-                    </Badge>
+                    <Badge variant="default">Preset</Badge>
                     {active && (
                       <Badge variant="accent">
                         <CheckIcon className="size-3" aria-hidden="true" />
@@ -179,7 +179,7 @@ export function LabLibrary({
                   >
                     <ArrowUpRightIcon className="size-4" />
                   </span>
-                </button>
+                </Button>
               );
             })}
           </div>

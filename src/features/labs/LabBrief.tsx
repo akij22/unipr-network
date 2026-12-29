@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   BookOpenIcon,
   OctagonXIcon,
@@ -23,15 +23,22 @@ import { presentIssue } from "../../content/issues.en";
 export function LabBrief({
   controller,
   onClose,
+  onModalOpenChange,
 }: {
   controller: AppController;
   onClose: () => void;
+  onModalOpenChange?: (open: boolean) => void;
 }) {
   const s = useApp(controller);
   const lab = s.lab;
   const [confirmReset, setConfirmReset] = useState(false);
   const resetTriggerRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    onModalOpenChange?.(confirmReset);
+    return () => onModalOpenChange?.(false);
+  }, [confirmReset, onModalOpenChange]);
 
   if (!lab) return null;
 
@@ -61,7 +68,7 @@ export function LabBrief({
           <div className="grid min-w-0 gap-1">
             <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-primary">
               <BookOpenIcon className="size-3.5" aria-hidden="true" />
-              <span>{lab.kind === "preset" ? "Preset" : "Challenge"}</span>
+              <span>Preset</span>
             </span>
             <h2 className="m-0 text-sm font-semibold text-foreground">
               {lab.title}

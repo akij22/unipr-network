@@ -66,6 +66,7 @@ export function App({ controller, renderActions }: {
   } = actions;
   const [inspecting, setInspecting] = useState<"packet" | "device">("device");
   const [labBriefOpen, setLabBriefOpen] = useState(() => state.lab !== null);
+  const [labModalOpen, setLabModalOpen] = useState(false);
   const pendingLabRef = useRef<string | null>(null);
   const [networksOpen, setNetworksOpen] = useState(false);
   const networkAnalysis = useMemo(
@@ -103,17 +104,17 @@ export function App({ controller, renderActions }: {
     restoreMenuFocus("topology");
   };
   const labEpochKey = state.lab ? `${state.lab.id}:${state.viewEpoch}` : null;
-  const selectedDeviceId = state.selection?.kind === "device" ? state.selection.id : null;
+  const deviceSelection = state.selection?.kind === "device" ? state.selection : null;
   const operationId = state.projection.operationId;
   const prevRailTriggersRef = useRef({
     labEpochKey,
-    selectedDeviceId,
+    deviceSelection,
     operationId,
   });
 
   useEffect(() => {
     const prev = prevRailTriggersRef.current;
-    prevRailTriggersRef.current = { labEpochKey, selectedDeviceId, operationId };
+    prevRailTriggersRef.current = { labEpochKey, deviceSelection, operationId };
 
     if (labEpochKey !== prev.labEpochKey) {
       setLabBriefOpen(labEpochKey !== null);
@@ -132,11 +133,11 @@ export function App({ controller, renderActions }: {
       return;
     }
 
-    if (selectedDeviceId !== null && selectedDeviceId !== prev.selectedDeviceId) {
+    if (deviceSelection !== null && deviceSelection !== prev.deviceSelection) {
       setLabBriefOpen(false);
       setInspecting("device");
     }
-  }, [labEpochKey, selectedDeviceId, operationId, setCatalog]);
+  }, [labEpochKey, deviceSelection, operationId, setCatalog]);
 
   useEffect(() => {
     if (!catalog || !isCompactViewport()) return;
@@ -160,7 +161,7 @@ export function App({ controller, renderActions }: {
   const packetActive = state.projection.operationId !== null,
     deviceActive = state.selection?.kind === "device",
     labActive = state.lab !== null && labBriefOpen;
-  const modalOpen = save || networks || labsOpen || ping;
+  const modalOpen = save || networks || labsOpen || ping || labModalOpen;
   const activeIssueRef = useRef(state.issue);
   activeIssueRef.current = state.issue;
   const activeNoticeRef = useRef(state.notice);
@@ -251,7 +252,7 @@ export function App({ controller, renderActions }: {
       )
         return;
       const snapshot = controller.getSnapshot();
-      if (save || networks || labsOpen || ping) return;
+      if (modalOpen) return;
       // Reserve these keys on the canvas even without a selection: WebKit
       // otherwise treats Backspace as browser history navigation.
       event.preventDefault();
@@ -265,7 +266,7 @@ export function App({ controller, renderActions }: {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [controller, save, networks, labsOpen, ping]);
+  }, [controller, modalOpen]);
   return (
     <div
       className="app canvas-app"
@@ -378,6 +379,7 @@ export function App({ controller, renderActions }: {
                   setLabBriefOpen(false);
                   restoreLabTriggerFocus();
                 }}
+                onModalOpenChange={setLabModalOpen}
               />
             ) : packetActive && deviceActive ? (() => {
               const targetSwitch = (

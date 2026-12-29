@@ -10,6 +10,7 @@ import {
   SaveIcon,
   SendHorizontalIcon,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useWorkspaceTour } from "../features/learning/WorkspaceTour";
 import type { AppController } from "./types";
 import type { WorkspaceActions } from "./use-workspace-actions";
@@ -198,8 +199,10 @@ export function WorkspaceMenu({
       </nav>
       <div className="topbar-actions">
         {state.lab && onToggleLabBrief && (
-          <button
+          <Button
             type="button"
+            variant="surface"
+            size="sm"
             className="topbar-lab"
             data-lab-trigger="topbar"
             aria-pressed={!!labBriefOpen}
@@ -212,7 +215,7 @@ export function WorkspaceMenu({
           >
             <BookOpenIcon size={16} aria-hidden="true" />
             <span className="topbar-lab-label">{state.lab.title}</span>
-          </button>
+          </Button>
         )}
         <button
           type="button"

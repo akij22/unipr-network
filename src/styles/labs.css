@@ -1,29 +1,13 @@
-/* Minimal surface and responsive rules for Lab Library, Lab Brief, and Top Chrome recall.
- * Layout, spacing, and typography live on shared UI primitives and token-backed utilities. */
+/* Layout and responsive rules for Lab Library, Lab Brief, and Top Chrome recall.
+ * Base/hover/pressed button styling lives on shared Button variants in src/components/ui/button.tsx. */
 
 .topbar-lab {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
   min-height: 34px;
   min-width: 44px;
   max-width: 180px;
-  padding: 0 var(--space-sm);
-  border: 1px solid var(--color-rule-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-body);
-  font-size: var(--text-sm);
-  font-weight: 500;
-  line-height: 1;
-  transition:
-    background var(--dur-short) var(--ease-out),
-    border-color var(--dur-short) var(--ease-out),
-    color var(--dur-short) var(--ease-out);
 }
 
 .topbar-lab svg {
-  flex: none;
   color: var(--color-primary);
 }
 
@@ -31,18 +15,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.topbar-lab:hover:not(:disabled) {
-  background: var(--color-raised);
-  border-color: var(--color-accent-border);
-  color: var(--color-ink);
-}
-
-.topbar-lab[aria-pressed="true"] {
-  background: var(--color-accent-bg);
-  border-color: var(--color-accent);
-  color: var(--color-primary);
 }
 
 @media (pointer: coarse) {
@@ -54,7 +26,6 @@
 @media (max-width: 47.99rem) {
   .topbar-lab {
     max-width: 44px;
-    justify-content: center;
     padding-inline: 0;
   }
 
@@ -81,18 +52,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-xs) var(--space-md);
   align-items: start;
-  width: 100%;
-  padding: var(--space-md);
-  border-color: var(--color-rule-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  text-align: start;
-  white-space: normal;
-}
-
-.lab-card:hover:not(:disabled) {
-  background: var(--color-raised);
-  border-color: var(--color-accent-border);
 }
 
 .lab-brief {
@@ -103,13 +62,4 @@
   flex: none;
   width: 44px;
   padding: 0;
-  border-color: transparent;
-  background: transparent;
-  color: var(--color-muted);
-}
-
-.lab-brief-close:hover:not(:disabled) {
-  background: var(--color-raised);
-  border-color: var(--color-rule-strong);
-  color: var(--color-ink);
 }
