@@ -1,3 +1,4 @@
+import type { ProgressStorage } from "../storage/progress";
 import { labs } from "../content/labs";
 import { fail, issue, ok } from "../domain/types";
 import type { DocumentRepository } from "../storage/documents";
@@ -6,12 +7,16 @@ import { createAppController, emptyDocument } from "./controller";
 import { createSession } from "../runtime/session";
 import { memoryJournal } from "../../tests/helpers/memory-journal";
 import { fixture } from "../../tests/fixtures/networks";
-function make(repository?: DocumentRepository) {
+function make(
+  repository?: DocumentRepository,
+  getProgressStorage?: () => ProgressStorage,
+) {
   const session = createSession({ devices: [], links: [] }, 0, memoryJournal());
-  return createAppController({
-    request: (r) => session.handle(r),
-    dispose() {},
-  }, repository ? async () => repository : undefined);
+  return createAppController(
+    { request: (r) => session.handle(r), dispose() {} },
+    repository ? async () => repository : undefined,
+    getProgressStorage,
+  );
 }
 it("adds five device types and preserves network state through visual edits", async () => {
   const app = make();
@@ -504,6 +509,41 @@ async function repair(app: ReturnType<typeof make>) {
   await app.dispatch({ type: "config.apply", network });
 }
 
+const progressKey = "unipr.solved-challenges.v1";
+function memoryProgress() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: vi.fn((key: string, value: string) => {
+      values.set(key, value);
+    }),
+  };
+}
+
+it("restores only solved Challenge IDs after reload without restoring the last check", async () => {
+  const storage = memoryProgress();
+  const app = make(undefined, () => storage);
+  await app.dispatch(openChallenge);
+  await app.dispatch(check);
+  await repair(app);
+  expect(app.getSnapshot().solvedChallengeIds).toEqual([]);
+  expect(storage.setItem).not.toHaveBeenCalled();
+  await app.dispatch(check);
+  expect(storage.getItem(progressKey)).toBe('["missing-default-gateway"]');
+  await app.dispatch(check);
+  expect(storage.setItem).toHaveBeenCalledTimes(1);
+  expect(app.getSnapshot().solvedChallengeIds).toEqual([openChallenge.id]);
+  app.dispose();
+
+  const reopened = make(undefined, () => storage);
+  await reopened.dispatch(openChallenge);
+  expect(reopened.getSnapshot()).toMatchObject({
+    solvedChallengeIds: [openChallenge.id],
+    progressMemoryOnly: false,
+    checkResult: null,
+  });
+});
+
 it("diagnoses the missing gateway and awards a repair only on an explicit isolated check", async () => {
   const app = make();
   await app.dispatch(openChallenge);
@@ -523,6 +563,7 @@ it("diagnoses the missing gateway and awards a repair only on an explicit isolat
     await app.dispatch({ type: "simulation.next" });
   const completed = app.getSnapshot().projection;
   expect(completed.status).toBe("completed");
+  expect(app.getSnapshot().solvedChallengeIds).toEqual([]);
   expect(app.getSnapshot().checkResult).toBeNull();
   await app.dispatch({ type: "simulation.previous" });
   const historical = structuredClone(app.getSnapshot().projection);
@@ -536,7 +577,10 @@ it("diagnoses the missing gateway and awards a repair only on an explicit isolat
   await app.dispatch({ type: "simulation.next" });
   expect(app.getSnapshot().projection).toEqual(completed);
   await app.dispatch({ type: "device.remove", id: "router-1" });
-  expect(app.getSnapshot().checkResult).toBeNull();
+  expect(app.getSnapshot()).toMatchObject({
+    checkResult: null,
+    solvedChallengeIds: [openChallenge.id],
+  });
   await app.dispatch(check);
   expect(app.getSnapshot().checkResult).toMatchObject({
     kind: "structural",
@@ -546,6 +590,7 @@ it("diagnoses the missing gateway and awards a repair only on an explicit isolat
   expect(app.getSnapshot().checkResult).toBeNull();
   await app.dispatch(check);
   expect(app.getSnapshot().checkResult?.kind).toBe("protocol");
+  expect(app.getSnapshot().solvedChallengeIds).toEqual([openChallenge.id]);
 });
 
 it("rejects a direct cable between the required hosts even with a working local ping", async () => {
@@ -583,6 +628,7 @@ it.each(["edit", "reset", "switch", "restart"] as const)(
     const gate = new Promise<void>((resolve) => {
       release = resolve;
     });
+    const storage = memoryProgress();
     const app = createAppController({
       async request(request) {
         const result = await session.handle(request);
@@ -590,7 +636,7 @@ it.each(["edit", "reset", "switch", "restart"] as const)(
         return result;
       },
       dispose() {},
-    });
+    }, undefined, () => storage);
     await app.dispatch(openChallenge);
     await repair(app);
     const pending = app.dispatch(check);
@@ -605,9 +651,11 @@ it.each(["edit", "reset", "switch", "restart"] as const)(
     release();
     await pending;
     expect(app.getSnapshot()).toMatchObject({
+      solvedChallengeIds: [],
       checking: false,
       checkResult: null,
     });
+    expect(storage.setItem).not.toHaveBeenCalled();
   },
 );
 
@@ -686,4 +734,69 @@ it("can check while a manual step is awaiting its response", async () => {
     await step;
   }
   expect(app.getSnapshot().projection.cursor).toBe(1);
+});
+
+it.each(["{", "null", "{}", "[1]", '["switched-lan"]', '["unknown"]'])(
+  "preserves corrupt progress %s and keeps successful checks in memory",
+  async (raw) => {
+    const storage = memoryProgress();
+    storage.setItem(progressKey, raw);
+    const app = make(undefined, () => storage);
+    expect(app.getSnapshot()).toMatchObject({
+      progressMemoryOnly: true,
+      solvedChallengeIds: [],
+    });
+    await app.dispatch(openChallenge);
+    await repair(app);
+    await app.dispatch(check);
+    expect(app.getSnapshot()).toMatchObject({
+      checkResult: { kind: "solved" },
+      solvedChallengeIds: [openChallenge.id],
+    });
+    expect(storage.getItem(progressKey)).toBe(raw);
+  },
+);
+
+it.each(["access", "read", "write"])(
+  "keeps progress for this session when storage blocks %s",
+  async (failure) => {
+    const storage = memoryProgress();
+    const blocked = () => {
+      throw new Error("Blocked");
+    };
+    if (failure === "read") storage.getItem = blocked;
+    if (failure === "write") storage.setItem.mockImplementation(blocked);
+    const app = make(undefined, failure === "access" ? blocked : () => storage);
+    expect(app.getSnapshot().progressMemoryOnly).toBe(failure !== "write");
+    await app.dispatch(openChallenge);
+    await repair(app);
+    await app.dispatch(check);
+    expect(app.getSnapshot()).toMatchObject({
+      progressMemoryOnly: true,
+      solvedChallengeIds: [openChallenge.id],
+      checkResult: { kind: "solved" },
+      issue: null,
+    });
+    await app.dispatch({ type: "lab.reset", discardChanges: true });
+    expect(app.getSnapshot()).toMatchObject({
+      solvedChallengeIds: [openChallenge.id],
+      checkResult: null,
+    });
+    expect(storage.setItem).toHaveBeenCalledTimes(failure === "write" ? 1 : 0);
+  },
+);
+
+it("does not overwrite progress corrupted after the lab opened", async () => {
+  const storage = memoryProgress();
+  const app = make(undefined, () => storage);
+  await app.dispatch(openChallenge);
+  await repair(app);
+  storage.setItem(progressKey, "{");
+  await app.dispatch(check);
+  expect(storage.getItem(progressKey)).toBe("{");
+  expect(app.getSnapshot()).toMatchObject({
+    progressMemoryOnly: true,
+    solvedChallengeIds: [openChallenge.id],
+    checkResult: { kind: "solved" },
+  });
 });

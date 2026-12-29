@@ -27,8 +27,16 @@ import { useApp } from "../../app/use-app";
 import { presentIssue } from "../../content/issues.en";
 import type { CheckResult } from "../../runtime/messages";
 import { formatDifficulty } from "./difficulty";
+import {
+  PROGRESS_SCOPE_NOTE,
+  ProgressMemoryWarning,
+} from "./LabProgressNotice";
 
-function renderCheckResult(checking: boolean, result: CheckResult | null) {
+function renderCheckResult(
+  checking: boolean,
+  result: CheckResult | null,
+  solvedPreviously: boolean,
+) {
   if (checking) {
     return (
       <Alert variant="info">
@@ -44,7 +52,19 @@ function renderCheckResult(checking: boolean, result: CheckResult | null) {
       </Alert>
     );
   }
-  if (!result) return null;
+  if (!result) {
+    if (!solvedPreviously) return null;
+    return (
+      <Alert variant="info">
+        <InfoIcon aria-hidden="true" />
+        <AlertTitle>Not checked on this topology</AlertTitle>
+        <AlertDescription>
+          You solved this Challenge previously in this browser. Choose Check
+          solution to verify your current topology.
+        </AlertDescription>
+      </Alert>
+    );
+  }
   if (result.kind === "solved") {
     return (
       <Alert variant="success">
@@ -54,12 +74,18 @@ function renderCheckResult(checking: boolean, result: CheckResult | null) {
       </Alert>
     );
   }
+  const pastNote = solvedPreviously
+    ? " Solved previously in this browser, but this latest check did not pass."
+    : "";
   if (result.kind === "protocol") {
     return (
       <Alert variant="destructive">
         <OctagonXIcon aria-hidden="true" />
         <AlertTitle>Verification failed</AlertTitle>
-        <AlertDescription>{result.message}</AlertDescription>
+        <AlertDescription>
+          {result.message}
+          {pastNote}
+        </AlertDescription>
       </Alert>
     );
   }
@@ -68,7 +94,10 @@ function renderCheckResult(checking: boolean, result: CheckResult | null) {
       <Alert variant="warning">
         <TriangleAlertIcon aria-hidden="true" />
         <AlertTitle>Topology requirement not met</AlertTitle>
-        <AlertDescription>{result.message}</AlertDescription>
+        <AlertDescription>
+          {result.message}
+          {pastNote}
+        </AlertDescription>
       </Alert>
     );
   }
@@ -76,7 +105,12 @@ function renderCheckResult(checking: boolean, result: CheckResult | null) {
     <Alert variant="warning">
       <TriangleAlertIcon aria-hidden="true" />
       <AlertTitle>Could not complete verification</AlertTitle>
-      <AlertDescription>{result.message}</AlertDescription>
+      <AlertDescription>
+        {result.message}
+        {solvedPreviously
+          ? " Solved previously in this browser, but this latest check could not confirm it."
+          : ""}
+      </AlertDescription>
     </Alert>
   );
 }
@@ -116,7 +150,9 @@ export function LabBrief({
   if (!lab) return null;
 
   const isChallenge = lab.kind === "challenge";
-  const isSolved = isChallenge && s.checkResult?.kind === "solved";
+  const solvedNow = isChallenge && s.checkResult?.kind === "solved";
+  const solvedPreviously =
+    isChallenge && !solvedNow && s.solvedChallengeIds.includes(lab.id);
   const visibleHints = isChallenge
     ? lab.hints.slice(0, Math.min(revealedHints, lab.hints.length))
     : [];
@@ -158,13 +194,25 @@ export function LabBrief({
                 <Badge variant="default" className="normal-case tracking-normal">
                   {formatDifficulty(lab.difficulty)}
                 </Badge>
-                {isSolved && (
+                {solvedNow && (
                   <Badge
                     variant="success"
                     className="normal-case tracking-normal"
                   >
                     <CircleCheckIcon className="size-3" aria-hidden="true" />
                     Solved
+                  </Badge>
+                )}
+                {solvedPreviously && (
+                  <Badge
+                    variant="default"
+                    className="normal-case tracking-normal text-foreground"
+                  >
+                    <CircleCheckIcon
+                      className="size-3 text-success"
+                      aria-hidden="true"
+                    />
+                    Solved previously
                   </Badge>
                 )}
               </span>
@@ -208,6 +256,8 @@ export function LabBrief({
 
           {isChallenge ? (
             <>
+              {s.progressMemoryOnly && <ProgressMemoryWarning />}
+
               <div className="grid gap-1.5 border-t border-border pt-4">
                 <h3 className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Symptom
@@ -226,9 +276,16 @@ export function LabBrief({
                 </p>
               </div>
 
-              {(s.checking || s.checkResult) && (
-                <div className="grid border-t border-border pt-4">
-                  {renderCheckResult(s.checking, s.checkResult)}
+              {(s.checking || s.checkResult || solvedPreviously) && (
+                <div className="grid gap-1.5 border-t border-border pt-4">
+                  <h3 className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Latest check
+                  </h3>
+                  {renderCheckResult(
+                    s.checking,
+                    s.checkResult,
+                    solvedPreviously,
+                  )}
                 </div>
               )}
 
@@ -288,7 +345,7 @@ export function LabBrief({
                     <p className="m-0 text-xs leading-relaxed text-foreground">
                       {lab.explanation}
                     </p>
-                    {!isSolved && (
+                    {!solvedNow && (
                       <p className="m-0 text-xs leading-relaxed text-muted-foreground">
                         Apply the fix yourself, then choose Check solution.
                       </p>
@@ -307,6 +364,12 @@ export function LabBrief({
                   </Button>
                 )}
               </div>
+
+              {!s.progressMemoryOnly && (
+                <p className="m-0 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">
+                  {PROGRESS_SCOPE_NOTE}
+                </p>
+              )}
             </>
           ) : (
             <div className="grid gap-2 border-t border-border pt-4">
@@ -407,7 +470,7 @@ export function LabBrief({
             <Button
               type="button"
               variant="default"
-              className="primary"
+              className="primary min-h-11"
               disabled={s.busy}
               onClick={() => void handleConfirmReset()}
             >
@@ -416,6 +479,7 @@ export function LabBrief({
             <Button
               type="button"
               variant="ghost"
+              className="min-h-11"
               disabled={s.busy}
               onClick={() => resetDialogRef.current?.close()}
             >
@@ -455,7 +519,7 @@ export function LabBrief({
             <Button
               type="button"
               variant="default"
-              className="primary"
+              className="primary min-h-11"
               onClick={handleConfirmExplanation}
             >
               Reveal explanation
@@ -463,6 +527,7 @@ export function LabBrief({
             <Button
               type="button"
               variant="ghost"
+              className="min-h-11"
               onClick={() => explanationDialogRef.current?.close()}
             >
               Cancel

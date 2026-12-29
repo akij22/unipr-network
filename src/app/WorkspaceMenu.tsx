@@ -204,12 +204,23 @@ export function WorkspaceMenu({
       <div className="topbar-actions">
         {state.lab && onToggleLabBrief && (() => {
           const isChallenge = state.lab.kind === "challenge";
-          const isSolved = isChallenge && state.checkResult?.kind === "solved";
+          const solvedNow = isChallenge && state.checkResult?.kind === "solved";
+          const solvedPreviously =
+            isChallenge &&
+            !solvedNow &&
+            state.solvedChallengeIds.includes(state.lab.id);
+          const solvedLabel = solvedNow
+            ? "Solved"
+            : solvedPreviously
+              ? "Solved previously"
+              : null;
           const statusSuffix = isChallenge
             ? state.checking
-              ? " (Checking)"
-              : isSolved
-                ? " (Solved)"
+              ? solvedPreviously
+                ? " (Checking, Solved previously)"
+                : " (Checking)"
+              : solvedLabel
+                ? ` (${solvedLabel})`
                 : ""
             : "";
           return (
@@ -219,7 +230,9 @@ export function WorkspaceMenu({
               size="sm"
               className="topbar-lab"
               data-lab-trigger="topbar"
-              data-lab-solved={isSolved ? "true" : undefined}
+              data-lab-solved={
+                solvedNow ? "true" : solvedPreviously ? "previous" : undefined
+              }
               aria-pressed={!!labBriefOpen}
               aria-label={`Lab brief: ${state.lab.title}${statusSuffix}`}
               title={`${labBriefOpen ? "Hide" : "Show"} ${state.lab.title} brief${statusSuffix}`}
@@ -234,7 +247,7 @@ export function WorkspaceMenu({
                   className="animate-spin motion-reduce:animate-none"
                   aria-hidden="true"
                 />
-              ) : isSolved ? (
+              ) : solvedLabel ? (
                 <CircleCheckIcon
                   size={16}
                   className="topbar-lab-solved-icon"
@@ -246,9 +259,16 @@ export function WorkspaceMenu({
                 <BookOpenIcon size={16} aria-hidden="true" />
               )}
               <span className="topbar-lab-label">{state.lab.title}</span>
-              {isSolved && (
-                <Badge variant="success" className="topbar-lab-status">
-                  Solved
+              {solvedLabel && (
+                <Badge
+                  variant={solvedNow ? "success" : "default"}
+                  className={
+                    solvedNow
+                      ? "topbar-lab-status"
+                      : "topbar-lab-status text-foreground"
+                  }
+                >
+                  {solvedLabel}
                 </Badge>
               )}
             </Button>

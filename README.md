@@ -34,6 +34,8 @@ Open **File → Labs** or use the shortcut on the empty canvas. Each preset incl
 
 For a troubleshooting exercise, open **Missing Default Gateway** under **Challenges**. Inspect the network, run your own simulations and edit any device or cable. Reveal hints one at a time or confirm **Show explanation** to read the fix. **Check solution** tests a separate copy of the current configuration, even while you inspect an earlier event. It leaves the live trace and learned entries in place. Only a successful explicit check marks the attempt **Solved**.
 
+The library remembers only the IDs of solved challenges in this browser profile on this site. Reopening or resetting a challenge starts a fresh attempt. A previous solve stays visible even if the current check fails. Clearing site data removes this history. If progress storage is blocked, full or unreadable, new completions last only until you reload or close the page.
+
 **Reset network** clears the trace and learned entries while keeping your edits. **Reset lab** restores the original devices, connections and layout. Once you save a personal copy, the brief closes and you can reopen the copy from **File → My networks**. The built-in lab stays unchanged.
 
 To build your own network from scratch, follow these steps.

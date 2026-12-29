@@ -22,6 +22,10 @@ import { useApp } from "../../app/use-app";
 import { labs, type Lab } from "../../content/labs";
 import { presentIssue } from "../../content/issues.en";
 import { formatDifficulty } from "./difficulty";
+import {
+  PROGRESS_SCOPE_NOTE,
+  ProgressMemoryWarning,
+} from "./LabProgressNotice";
 
 export function LabLibrary({
   controller,
@@ -65,8 +69,11 @@ export function LabLibrary({
 
   const renderCard = (lab: Lab) => {
     const active = s.lab?.id === lab.id;
-    const solved =
-      active && lab.kind === "challenge" && s.checkResult?.kind === "solved";
+    const isChallenge = lab.kind === "challenge";
+    const solvedNow = active && isChallenge && s.checkResult?.kind === "solved";
+    const solvedStored = isChallenge && s.solvedChallengeIds.includes(lab.id);
+    const solvedPreviously = active && solvedStored && !solvedNow;
+    const solved = solvedNow || (!active && solvedStored);
     return (
       <Button
         key={lab.id}
@@ -96,6 +103,15 @@ export function LabLibrary({
             <Badge variant="success">
               <CircleCheckIcon className="size-3" aria-hidden="true" />
               Solved
+            </Badge>
+          )}
+          {solvedPreviously && (
+            <Badge variant="default" className="text-foreground">
+              <CircleCheckIcon
+                className="size-3 text-success"
+                aria-hidden="true"
+              />
+              Solved previously
             </Badge>
           )}
         </span>
@@ -154,6 +170,7 @@ export function LabLibrary({
             </AlertDescription>
           </Alert>
         )}
+        {s.progressMemoryOnly && <ProgressMemoryWarning />}
         {pending ? (
           <section
             className="grid gap-3 border-t border-border pt-4"
@@ -172,7 +189,7 @@ export function LabLibrary({
               <Button
                 type="button"
                 variant="default"
-                className="primary"
+                className="primary min-h-11"
                 disabled={s.busy}
                 onClick={() => {
                   const labId = pending.id;
@@ -186,6 +203,7 @@ export function LabLibrary({
               <Button
                 type="button"
                 variant="outline"
+                className="min-h-11"
                 disabled={s.busy}
                 onClick={() => void openLab(pending, true)}
               >
@@ -194,6 +212,7 @@ export function LabLibrary({
               <Button
                 type="button"
                 variant="ghost"
+                className="min-h-11"
                 disabled={s.busy}
                 onClick={() => setPending(null)}
               >
@@ -228,6 +247,9 @@ export function LabLibrary({
                 >
                   Challenges
                 </h3>
+                <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+                  {PROGRESS_SCOPE_NOTE}
+                </p>
                 <div className="grid gap-2">{challenges.map(renderCard)}</div>
               </section>
             )}

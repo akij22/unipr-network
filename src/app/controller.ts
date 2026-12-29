@@ -7,6 +7,7 @@ import { validateConfiguration } from "../domain/configuration";
 import { parseIPv4 } from "../domain/ipv4";
 import { createInitialState, copy } from "../simulation/state";
 import type { AppController, AppState, NetworkDocument } from "./types";
+import { openProgress, type ProgressStorage } from "../storage/progress";
 import { openDatabase } from "../storage/database";
 import {
   createDocumentRepository,
@@ -27,13 +28,16 @@ export function createAppController(
   client: SimulationClient,
   getRepository: () => Promise<DocumentRepository> = () =>
     openDatabase().then(createDocumentRepository),
+  getProgressStorage?: () => ProgressStorage,
 ): AppController {
+  const progress = openProgress(getProgressStorage);
   const document = emptyDocument();
   let revision = 0,
     sequence = 0,
     sessionRequestId = 0,
     checkId = 0;
   let state: AppState = {
+    ...progress.snapshot(),
     document,
     lab: null,
     checking: false,
@@ -311,6 +315,7 @@ export function createAppController(
             const { kind, message } = result.value;
             const problem = kind === "solved" ? null : result.value.problem;
             set({
+              ...(kind === "solved" && progress.solve(lab.id)),
               checkResult: {
                 kind,
                 message: problem

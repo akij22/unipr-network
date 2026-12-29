@@ -4,7 +4,7 @@
 .topbar-lab {
   min-height: 34px;
   min-width: 44px;
-  max-width: 240px;
+  max-width: 280px;
 }
 
 .topbar-lab svg {
@@ -38,8 +38,15 @@
   }
 }
 
+@media (min-width: 48rem) and (max-width: 59.99rem) {
+  .topbar-lab {
+    max-width: 220px;
+  }
+}
+
 @media (max-width: 47.99rem) {
   .topbar-lab {
+    min-height: 44px;
     max-width: 44px;
     padding-inline: 0;
   }
@@ -97,5 +104,6 @@
 .lab-brief-close {
   flex: none;
   width: 44px;
+  height: 44px;
   padding: 0;
 }

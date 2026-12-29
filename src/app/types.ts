@@ -19,6 +19,8 @@ export type NetworkDocument = {
 };
 export type AppState = {
   lab: Lab | null;
+  solvedChallengeIds: readonly string[];
+  progressMemoryOnly: boolean;
   checking: boolean;
   checkResult: Pick<CheckResult, "kind" | "message"> | null;
   document: NetworkDocument;

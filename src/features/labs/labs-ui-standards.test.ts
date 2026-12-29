@@ -7,6 +7,7 @@ const UI_TSX_FILES = [
   "src/components/ui/badge.tsx",
   "src/features/labs/LabLibrary.tsx",
   "src/features/labs/LabBrief.tsx",
+  "src/features/labs/LabProgressNotice.tsx",
   "src/app/App.tsx",
 ];
 
