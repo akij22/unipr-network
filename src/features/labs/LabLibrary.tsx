@@ -21,10 +21,7 @@ import type { AppController } from "../../app/types";
 import { useApp } from "../../app/use-app";
 import { labs, type Lab } from "../../content/labs";
 import { presentIssue } from "../../content/issues.en";
-
-function formatDifficulty(difficulty: string) {
-  return difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
-}
+import { formatDifficulty } from "./difficulty";
 
 export function LabLibrary({
   controller,

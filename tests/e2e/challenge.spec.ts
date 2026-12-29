@@ -3,7 +3,7 @@ import { finishOperation, menuAction, openComposer, selectDevice } from "../help
 
 test("the empty canvas offers six presets and a beginner challenge", async ({ page, isMobile }) => {
   await page.goto("/");
-  const shortcut = page.getByRole("button", { name: /labs|lab library/i });
+  const shortcut = page.getByRole("button", { name: "Open Lab Library", exact: true });
   await expect(shortcut).toBeInViewport();
   if (isMobile) await shortcut.tap();
   else await shortcut.press("Enter");
@@ -14,6 +14,7 @@ test("the empty canvas offers six presets and a beginner challenge", async ({ pa
   const challenge = library.getByRole("button", { name: /Missing Default Gateway/ });
   await expect(challenge).toContainText("Beginner");
   await challenge.click();
+  await expect(library).toBeHidden();
   await expect(shortcut).toBeHidden();
   await expect(page.getByRole("button", { name: "Check solution" })).toBeVisible();
 });

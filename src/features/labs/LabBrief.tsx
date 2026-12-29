@@ -26,10 +26,7 @@ import type { AppController } from "../../app/types";
 import { useApp } from "../../app/use-app";
 import { presentIssue } from "../../content/issues.en";
 import type { CheckResult } from "../../runtime/messages";
-
-function formatDifficulty(difficulty: string) {
-  return difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
-}
+import { formatDifficulty } from "./difficulty";
 
 function renderCheckResult(checking: boolean, result: CheckResult | null) {
   if (checking) {
@@ -78,7 +75,7 @@ function renderCheckResult(checking: boolean, result: CheckResult | null) {
   return (
     <Alert variant="warning">
       <TriangleAlertIcon aria-hidden="true" />
-      <AlertTitle>Verification limit reached</AlertTitle>
+      <AlertTitle>Could not complete verification</AlertTitle>
       <AlertDescription>{result.message}</AlertDescription>
     </Alert>
   );
