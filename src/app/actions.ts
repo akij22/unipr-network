@@ -15,6 +15,8 @@ export type DocumentAction =
   | { type: "document.list" };
 export type AppAction =
   | DocumentAction
+  | { type: "lab.open"; id: string; discardChanges?: boolean }
+  | { type: "lab.reset"; discardChanges?: boolean }
   | SimulationAction
   | { type: "device.add"; kind: DeviceKind }
   | { type: "device.move"; id: string; x: number; z: number }

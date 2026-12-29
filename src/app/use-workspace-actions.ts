@@ -8,6 +8,7 @@ export function useWorkspaceActions(controller: AppController) {
   const [catalog, setCatalog] = useState(false);
   const [save, setSave] = useState(false);
   const [networks, setNetworks] = useState(false);
+  const [labs, setLabs] = useState(false);
   const [ping, setPing] = useState(false);
   const [pingSource, setPingSource] = useState<PingTriggerSource>("menu");
   const openPing = (source: PingTriggerSource = "menu") => {
@@ -17,7 +18,8 @@ export function useWorkspaceActions(controller: AppController) {
     setPing(true);
   };
   return {
-    catalog, save, networks, ping, pingSource, setCatalog, setSave, setNetworks, setPing,
+    catalog, save, networks, labs, ping, pingSource,
+    setCatalog, setSave, setNetworks, setLabs, setPing,
     openCatalog: () => {
       setPing(false);
       void controller.dispatch({ type: "connection.cancel" });
@@ -46,6 +48,12 @@ export function useWorkspaceActions(controller: AppController) {
       setCatalog(false);
       void controller.dispatch({ type: "simulation.play", enabled: false });
       setNetworks(true);
+    },
+    openLabs: () => {
+      setCatalog(false);
+      void controller.dispatch({ type: "issue.clear" });
+      void controller.dispatch({ type: "simulation.play", enabled: false });
+      setLabs(true);
     },
     toggleTutorial: () => controller.dispatch({
       type: "tutorial.set", enabled: !controller.getSnapshot().tutorial,

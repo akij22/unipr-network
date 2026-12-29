@@ -1,3 +1,4 @@
+import { labs, type Lab } from "../content/labs";
 import type { SimulationClient, SessionCommand } from "../runtime/messages";
 import { issue, type Device, type NetworkConfig } from "../domain/types";
 import { connectDevices, connectPorts } from "../domain/topology";
@@ -31,6 +32,7 @@ export function createAppController(
     requestId = 0;
   let state: AppState = {
     document,
+    lab: null,
     projection: {
       revision: 0,
       operationId: null,
@@ -65,6 +67,7 @@ export function createAppController(
   const send = async (
     command: SessionCommand,
     operationId: string | null = null,
+    onSuccess?: () => Partial<AppState>,
   ) => {
     const sentRevision = revision,
       sentRequest = ++requestId;
@@ -79,6 +82,7 @@ export function createAppController(
       if (sentRevision !== revision || sentRequest !== requestId) return;
       if (result.ok)
         set({
+          ...onSuccess?.(),
           projection: result.value,
           runtimeReady: true,
           issue:
@@ -96,6 +100,22 @@ export function createAppController(
       if (sentRevision === revision && sentRequest === requestId)
         set({ busy: false });
     }
+  };
+  const openDocument = async (document: NetworkDocument, lab: Lab | null) => {
+    revision++;
+    set({ runtimeReady: false, issue: null, notice: null });
+    await send({ type: "load", network: document.network }, null, () => {
+      savedId = lab ? null : document.id;
+      return {
+        document,
+        lab,
+        viewEpoch: state.viewEpoch + 1,
+        selection: null,
+        connection: null,
+        dirty: false,
+        notice: lab ? null : "Network opened with clean simulation state.",
+      };
+    });
   };
   const apply = async (network: NetworkConfig) => {
     const problem = validateConfiguration(network)[0];
@@ -193,6 +213,7 @@ export function createAppController(
             if (state.document.id === original.id) {
               savedId = result.value;
               set({
+                lab: null,
                 document: {
                   ...state.document,
                   id: result.value,
@@ -220,36 +241,40 @@ export function createAppController(
           }
           return;
         }
+        case "lab.open":
+        case "lab.reset":
         case "document.open": {
+          const id = action.type === "lab.reset" ? state.lab?.id : action.id;
+          if (id === undefined) return;
           if (state.dirty && !action.discardChanges) {
-            set({
-              issue: issue("UNSAVED_CHANGES", [], { id: action.id }, "input"),
-            });
+            set({ issue: issue("UNSAVED_CHANGES", [], { id }, "input") });
+            return;
+          }
+          if (action.type !== "document.open") {
+            const lab = labs.find((entry) => entry.id === id);
+            if (!lab) return;
+            pause();
+            await openDocument({
+              ...emptyDocument(),
+              name: lab.title,
+              network: copy(lab.network),
+              layout: copy(lab.layout),
+            }, lab);
             return;
           }
           pause();
+          const readId = ++requestId;
           set({ busy: true, issue: null });
           try {
             const loaded = await (await getRepository()).load(action.id);
+            if (readId !== requestId) return;
             if (!loaded.ok) {
               set({ issue: loaded.issue });
               return;
             }
-            revision++;
-            set({ runtimeReady: false });
-            await send({ type: "load", network: loaded.value.network });
-            if (!state.issue) {
-              savedId = loaded.value.id;
-              set({
-                document: loaded.value,
-                viewEpoch: state.viewEpoch + 1,
-                selection: null,
-                connection: null,
-                dirty: false,
-                notice: "Network opened with clean simulation state.",
-              });
-            }
+            await openDocument(loaded.value, null);
           } catch (cause) {
+            if (readId !== requestId) return;
             console.error("Open saved network failed", cause);
             set({
               issue: issue(
@@ -260,7 +285,7 @@ export function createAppController(
               ),
             });
           } finally {
-            set({ busy: false });
+            if (readId === requestId) set({ busy: false });
           }
           return;
         }

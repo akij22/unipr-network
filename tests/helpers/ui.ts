@@ -3,6 +3,7 @@ import { expect, type Page } from "@playwright/test";
 const TOP_MENU_OF: Record<string, string> = {
   "Save network": "File",
   "My networks": "File",
+  Labs: "File",
   "Add device": "Topology",
   "Connect ports": "Topology",
   "Send a packet": "Simulation",

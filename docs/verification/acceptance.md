@@ -4,6 +4,7 @@ Use these scenarios to choose regression checks. Record actual runs with the dat
 
 | Exercise | What to verify | Related tests |
 | --- | --- | --- |
+| Explore Switched LAN | Open **File → Labs** by keyboard or touch. Cancel a dirty switch, then save and continue. Follow the brief, inspect a packet and a device, then recall the brief. Move a host and compare **Reset network** with **Reset lab**. Save a copy and verify that it reopens without the brief. | [Labs](../../tests/e2e/labs.spec.ts), [controller](../../src/app/controller.test.ts) |
 | Build and edit | Place two hosts, connect them, move one and try an invalid address. Check that the cable follows and the last valid address survives. | [Connections](../../tests/e2e/connections.spec.ts), [editor](../../tests/e2e/editor.spec.ts) |
 | Trace a ping | Use two hosts on the same subnet with empty caches. Follow ARP and ICMP, then seek backward and forward. Compare packets, tables, captions and explanations at the same event. Try starting from the past. | [Ping](../../tests/e2e/ping.spec.ts), [history](../../src/runtime/history.test.ts) |
 | Distinguish failures | Try a valid but unanswered destination and a malformed address. Only the former should produce simulated traffic. Check that resource failures offer recovery without inventing a network result. | [Engine](../../src/simulation/engine.test.ts), [recovery](../../tests/e2e/recovery.spec.ts) |

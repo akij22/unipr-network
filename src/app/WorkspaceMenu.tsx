@@ -1,22 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  BookOpenIcon,
+  CableIcon,
+  FlaskConicalIcon,
+  FolderOpenIcon,
+  NetworkIcon,
+  PlayIcon,
+  PlusIcon,
+  SaveIcon,
+  SendHorizontalIcon,
+} from "lucide-react";
 import { useWorkspaceTour } from "../features/learning/WorkspaceTour";
 import type { AppController } from "./types";
 import type { WorkspaceActions } from "./use-workspace-actions";
 import { useApp } from "./use-app";
-
-const icon = (path: string) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={path} /></svg>
-);
-
-const ICONS = {
-  add: icon("M12 5v14M5 12h14"),
-  connect: icon("M4 12h5M15 12h5M9 8h6v8H9z"),
-  play: icon("M7 5.5l11 6.5-11 6.5z"),
-  send: icon("M4 12h12M12 6l6 6-6 6"),
-  save: icon("M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"),
-  library: icon("M4 6h16M4 12h16M4 18h10"),
-  network: icon("M12 4v5M12 9l-6 6M12 9l6 6M6 15v5M18 15v5"),
-} as const;
 
 function BrandMark() {
   return (
@@ -58,11 +55,15 @@ export function WorkspaceMenu({
   actions,
   networksOpen,
   onToggleNetworks,
+  labBriefOpen,
+  onToggleLabBrief,
 }: {
   controller: AppController;
   actions: WorkspaceActions;
   networksOpen?: boolean;
   onToggleNetworks?: () => void;
+  labBriefOpen?: boolean;
+  onToggleLabBrief?: () => void;
 }) {
   const state = useApp(controller);
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
@@ -140,27 +141,47 @@ export function WorkspaceMenu({
       >
         {menu("file", <>
           <button type="button" className="topbar-item" disabled={state.busy}
-            onClick={() => choose("file", actions.openSave)}>{ICONS.save}<span>Save network</span></button>
+            onClick={() => choose("file", actions.openSave)}>
+            <SaveIcon size={18} aria-hidden="true" />
+            <span>Save network</span>
+          </button>
           <button type="button" className="topbar-item"
-            onClick={() => choose("file", actions.openNetworks)}>{ICONS.library}<span>My networks</span></button>
+            onClick={() => choose("file", actions.openNetworks)}>
+            <FolderOpenIcon size={18} aria-hidden="true" />
+            <span>My networks</span>
+          </button>
+          <button type="button" className="topbar-item"
+            onClick={() => choose("file", actions.openLabs)}>
+            <FlaskConicalIcon size={18} aria-hidden="true" />
+            <span>Labs</span>
+          </button>
         </>)}
         {menu("topology", <>
           <button type="button" className="topbar-item" disabled={state.busy}
-            onClick={() => choose("topology", actions.openCatalog)}>{ICONS.add}<span>Add device</span></button>
+            onClick={() => choose("topology", actions.openCatalog)}>
+            <PlusIcon size={18} aria-hidden="true" />
+            <span>Add device</span>
+          </button>
           <button type="button" className="topbar-item" disabled={state.busy || devices < 2}
             aria-pressed={!!state.connection} onClick={() => choose("topology", actions.startConnection)}>
-            {ICONS.connect}<span>Connect ports</span></button>
+            <CableIcon size={18} aria-hidden="true" />
+            <span>Connect ports</span>
+          </button>
           {onToggleNetworks && (
             <button type="button" className="topbar-item"
               aria-pressed={!!networksOpen}
               onClick={() => choose("topology", onToggleNetworks)}>
-              {ICONS.network}<span>{networksOpen ? "Hide networks" : "Show networks"}</span>
+              <NetworkIcon size={18} aria-hidden="true" />
+              <span>{networksOpen ? "Hide networks" : "Show networks"}</span>
             </button>
           )}
         </>)}
         {menu("simulation", <>
           <button type="button" className="topbar-item" disabled={state.busy || !state.runtimeReady}
-            onClick={() => choose("simulation", actions.openPing)}>{ICONS.send}<span>Send a packet</span></button>
+            onClick={() => choose("simulation", actions.openPing)}>
+            <SendHorizontalIcon size={18} aria-hidden="true" />
+            <span>Send a packet</span>
+          </button>
         </>)}
         {menu("help", <>
           <button type="button" role="switch" className="topbar-item topbar-switch" aria-label="Tutorial mode"
@@ -170,11 +191,29 @@ export function WorkspaceMenu({
             <span className="topbar-track" data-on={state.tutorial} aria-hidden="true" />
           </button>
           <button className="topbar-item" onClick={() => choose("help", tour.replay)}>
-            {ICONS.network}Workspace tour
+            <NetworkIcon size={18} aria-hidden="true" />
+            Workspace tour
           </button>
         </>)}
       </nav>
       <div className="topbar-actions">
+        {state.lab && onToggleLabBrief && (
+          <button
+            type="button"
+            className="topbar-lab"
+            data-lab-trigger="topbar"
+            aria-pressed={!!labBriefOpen}
+            aria-label={`Lab brief: ${state.lab.title}`}
+            title={`${labBriefOpen ? "Hide" : "Show"} ${state.lab.title} brief`}
+            onClick={() => {
+              setOpenMenu(null);
+              onToggleLabBrief();
+            }}
+          >
+            <BookOpenIcon size={16} aria-hidden="true" />
+            <span className="topbar-lab-label">{state.lab.title}</span>
+          </button>
+        )}
         <button
           type="button"
           className="topbar-start"
@@ -187,7 +226,7 @@ export function WorkspaceMenu({
             actions.togglePingFromTopbar();
           }}
         >
-          {ICONS.play}
+          <PlayIcon size={14} aria-hidden="true" />
           <span className="topbar-start-label">
             Start<span className="topbar-start-extended"> simulation</span>
           </span>

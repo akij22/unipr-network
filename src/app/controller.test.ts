@@ -1,14 +1,17 @@
+import { labs } from "../content/labs";
+import { fail, issue, ok } from "../domain/types";
+import type { DocumentRepository } from "../storage/documents";
 import { expect, it, vi } from "vitest";
 import { createAppController, emptyDocument } from "./controller";
 import { createSession } from "../runtime/session";
 import { memoryJournal } from "../../tests/helpers/memory-journal";
 import { fixture } from "../../tests/fixtures/networks";
-function make() {
+function make(repository?: DocumentRepository) {
   const session = createSession({ devices: [], links: [] }, 0, memoryJournal());
   return createAppController({
     request: (r) => session.handle(r),
     dispose() {},
-  });
+  }, repository ? async () => repository : undefined);
 }
 it("adds five device types and preserves network state through visual edits", async () => {
   const app = make();
@@ -377,4 +380,108 @@ it("rejects invalid ping input synchronously without toggling busy or re-emittin
   });
   expect(events.length).toBe(countAfterFirst);
   unsubscribe();
+});
+
+const openLan = { type: "lab.open", id: "switched-lan" } as const;
+const lanPing = {
+  kind: "ping", sourceId: "host-1", destination: "192.168.1.20",
+} as const;
+
+it("guards lab changes and distinguishes network reset from restoring the preset", async () => {
+  const app = make();
+  await app.dispatch({ type: "device.add", kind: "router" });
+  await app.dispatch({ type: "selection.set", selection: { kind: "device", id: "router-1" } });
+  await app.dispatch({ type: "connection.start" });
+  const before = app.getSnapshot();
+  await app.dispatch(openLan);
+  expect(app.getSnapshot().issue?.code).toBe("UNSAVED_CHANGES");
+  await app.dispatch({ type: "issue.clear" });
+  expect(app.getSnapshot()).toEqual(before);
+
+  await app.dispatch({ ...openLan, discardChanges: true });
+  const original = app.getSnapshot().document;
+  expect(app.getSnapshot()).toMatchObject({
+    lab: { id: openLan.id }, dirty: false, selection: null, connection: null,
+    viewEpoch: 1, projection: { status: "idle", frontier: 0 },
+  });
+  expect(original.network).not.toBe(labs[0].network);
+  expect(original.layout).not.toBe(labs[0].layout);
+  await app.dispatch({ type: "device.move", id: "host-1", x: 99, z: 2 });
+  await app.dispatch({ type: "port.add", deviceId: "switch-1" });
+  await app.dispatch({ type: "view.set", view: { ...original.view, viewport: { x: 1, y: 2, zoom: 2 } } });
+  const edited = app.getSnapshot().document;
+  expect(edited.network).not.toEqual(original.network);
+  expect(edited.layout).not.toEqual(original.layout);
+  await app.dispatch({ type: "simulation.start", operation: lanPing });
+  for (let i = 0; i < 100 && app.getSnapshot().projection.status === "active"; i++)
+    await app.dispatch({ type: "simulation.next" });
+  expect(app.getSnapshot().projection.state.arp).not.toEqual({});
+  await app.dispatch({ type: "lab.reset" });
+  expect(app.getSnapshot().issue?.code).toBe("UNSAVED_CHANGES");
+  expect(app.getSnapshot().projection.state.arp).not.toEqual({});
+  await app.dispatch({ type: "simulation.reset" });
+  expect(app.getSnapshot()).toMatchObject({
+    document: edited, dirty: true, lab: { id: openLan.id },
+    projection: { status: "idle", frontier: 0 },
+  });
+  expect(app.getSnapshot().projection.state.arp).toEqual({});
+  await app.dispatch({ type: "simulation.start", operation: lanPing });
+  await app.dispatch({ type: "lab.reset", discardChanges: true });
+  const restored = app.getSnapshot();
+  expect(restored).toMatchObject({
+    dirty: false, lab: { id: openLan.id }, viewEpoch: 2,
+    projection: { status: "idle", frontier: 0, operationId: null },
+  });
+  expect(restored.document.id).not.toBe(original.id);
+  expect(restored.document).toEqual({ ...original, id: restored.document.id });
+});
+
+it("keeps the lab on save failure and saves an independent personal copy on success", async () => {
+  const personal = emptyDocument();
+  const save = vi.fn<DocumentRepository["save"]>()
+    .mockResolvedValueOnce(fail(issue("SAVE_NAME_EXISTS")))
+    .mockImplementation(async (doc) => ok(doc.id));
+  const app = make({ list: async () => [], load: async () => ok(personal), save });
+  await app.dispatch({ type: "document.open", id: personal.id });
+  await app.dispatch(openLan);
+  await app.dispatch({ type: "device.rename", id: "host-1", name: "Alice" });
+  const edited = app.getSnapshot().document;
+  await app.dispatch({ type: "document.save", name: personal.name });
+  expect(app.getSnapshot()).toMatchObject({
+    lab: { id: openLan.id }, dirty: true, document: edited, issue: { code: "SAVE_NAME_EXISTS" },
+  });
+  await app.dispatch({ type: "document.save", name: "My LAN" });
+  expect(save).toHaveBeenLastCalledWith({ ...edited, name: "My LAN" }, undefined);
+  expect(app.getSnapshot()).toMatchObject({ lab: null, dirty: false, issue: null });
+  await app.dispatch(openLan);
+  expect(app.getSnapshot().document.layout["host-1"].name).toBe("Host 1");
+  await app.dispatch({ type: "document.open", id: personal.id });
+  expect(app.getSnapshot()).toMatchObject({ lab: null, document: personal });
+});
+
+it("keeps the active lab through cancellation and ignores a late personal network read", async () => {
+  const personal = emptyDocument();
+  let finish!: () => void;
+  const pending = new Promise<void>((resolve) => { finish = resolve; });
+  const app = make({
+    list: async () => [],
+    save: async (doc) => ok(doc.id),
+    load: async () => {
+      await pending;
+      return ok(personal);
+    },
+  });
+  const opening = app.dispatch({ type: "document.open", id: personal.id });
+  await app.dispatch(openLan);
+  const original = app.getSnapshot().document;
+  finish();
+  await opening;
+  expect(app.getSnapshot().document).toBe(original);
+  await app.dispatch({ type: "simulation.start", operation: lanPing });
+  await app.dispatch({ type: "simulation.next" });
+  await app.dispatch({ type: "simulation.cancel" });
+  expect(app.getSnapshot()).toMatchObject({
+    lab: { id: openLan.id }, document: original, dirty: false,
+    projection: { status: "idle", frontier: 0, operationId: null },
+  });
 });

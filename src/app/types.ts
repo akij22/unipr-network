@@ -1,3 +1,4 @@
+import type { Lab } from "../content/labs";
 import type { NetworkConfig, PortRef, Issue } from "../domain/types";
 import type { SavedNetworkSummary } from "../storage/documents";
 import type { Projection } from "../runtime/messages";
@@ -17,6 +18,7 @@ export type NetworkDocument = {
   };
 };
 export type AppState = {
+  lab: Lab | null;
   document: NetworkDocument;
   projection: Projection;
   selection: { kind: "device" | "link"; id: string } | null;
