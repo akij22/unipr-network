@@ -1,4 +1,5 @@
-import type { NetworkConfig, Result } from "../domain/types";
+import type { RoutedPing } from "../content/labs";
+import type { Issue, NetworkConfig, Result } from "../domain/types";
 import type { NetworkState, Operation, SimEvent } from "../simulation/types";
 export type Projection = {
   revision: number;
@@ -17,19 +18,33 @@ export type SessionCommand =
   | { type: "seek"; index: number }
   | { type: "cancel" }
   | { type: "reset" };
-export type WorkerRequest = {
+export type VerificationCommand = {
+  type: "verify";
+  labId: string;
+  network: NetworkConfig;
+  verification: RoutedPing;
+};
+export type CheckResult =
+  | { kind: "solved"; message: string }
+  | {
+      kind: "structural" | "protocol" | "resource";
+      message: string;
+      problem?: Issue;
+    };
+export type WorkerRequest<Command = SessionCommand | VerificationCommand> = {
   requestId: number;
   revision: number;
   operationId: string | null;
-  command: SessionCommand;
+  command: Command;
 };
 export type WorkerResponse = {
   requestId: number;
   revision: number;
   operationId: string | null;
-  result: Result<Projection>;
+  labId: string | null;
+  result: Result<Projection | CheckResult>;
 };
 export interface SimulationClient {
-  request(request: WorkerRequest): Promise<Result<Projection>>;
+  request(request: WorkerRequest): Promise<Result<Projection | CheckResult>>;
   dispose(): void;
 }

@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import {
   BookOpenIcon,
+  CircleCheckIcon,
+  EyeIcon,
+  InfoIcon,
+  LightbulbIcon,
+  LoaderCircleIcon,
   OctagonXIcon,
   RotateCcwIcon,
   TriangleAlertIcon,
+  WrenchIcon,
   XIcon,
 } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -19,28 +25,105 @@ import {
 import type { AppController } from "../../app/types";
 import { useApp } from "../../app/use-app";
 import { presentIssue } from "../../content/issues.en";
+import type { CheckResult } from "../../runtime/messages";
+
+function formatDifficulty(difficulty: string) {
+  return difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+}
+
+function renderCheckResult(checking: boolean, result: CheckResult | null) {
+  if (checking) {
+    return (
+      <Alert variant="info">
+        <LoaderCircleIcon
+          className="animate-spin motion-reduce:animate-none"
+          aria-hidden="true"
+        />
+        <AlertTitle>Checking solution</AlertTitle>
+        <AlertDescription>
+          Running an isolated verification against your current topology. Your
+          live simulation stays intact.
+        </AlertDescription>
+      </Alert>
+    );
+  }
+  if (!result) return null;
+  if (result.kind === "solved") {
+    return (
+      <Alert variant="success">
+        <CircleCheckIcon aria-hidden="true" />
+        <AlertTitle>Solved</AlertTitle>
+        <AlertDescription>{result.message}</AlertDescription>
+      </Alert>
+    );
+  }
+  if (result.kind === "protocol") {
+    return (
+      <Alert variant="destructive">
+        <OctagonXIcon aria-hidden="true" />
+        <AlertTitle>Verification failed</AlertTitle>
+        <AlertDescription>{result.message}</AlertDescription>
+      </Alert>
+    );
+  }
+  if (result.kind === "structural") {
+    return (
+      <Alert variant="warning">
+        <TriangleAlertIcon aria-hidden="true" />
+        <AlertTitle>Topology requirement not met</AlertTitle>
+        <AlertDescription>{result.message}</AlertDescription>
+      </Alert>
+    );
+  }
+  return (
+    <Alert variant="warning">
+      <TriangleAlertIcon aria-hidden="true" />
+      <AlertTitle>Verification limit reached</AlertTitle>
+      <AlertDescription>{result.message}</AlertDescription>
+    </Alert>
+  );
+}
 
 export function LabBrief({
   controller,
   onClose,
   onModalOpenChange,
+  revealedHints,
+  explanationRevealed,
+  onRevealNextHint,
+  onRevealExplanation,
 }: {
   controller: AppController;
   onClose: () => void;
   onModalOpenChange?: (open: boolean) => void;
+  revealedHints: number;
+  explanationRevealed: boolean;
+  onRevealNextHint: () => void;
+  onRevealExplanation: () => void;
 }) {
   const s = useApp(controller);
   const lab = s.lab;
   const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmExplanation, setConfirmExplanation] = useState(false);
   const resetTriggerRef = useRef<HTMLButtonElement>(null);
-  const dialogRef = useRef<HTMLDialogElement>(null);
+  const explanationTriggerRef = useRef<HTMLButtonElement>(null);
+  const explanationHeadingRef = useRef<HTMLHeadingElement>(null);
+  const resetDialogRef = useRef<HTMLDialogElement>(null);
+  const explanationDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
-    onModalOpenChange?.(confirmReset);
+    onModalOpenChange?.(confirmReset || confirmExplanation);
     return () => onModalOpenChange?.(false);
-  }, [confirmReset, onModalOpenChange]);
+  }, [confirmReset, confirmExplanation, onModalOpenChange]);
 
   if (!lab) return null;
+
+  const isChallenge = lab.kind === "challenge";
+  const isSolved = isChallenge && s.checkResult?.kind === "solved";
+  const visibleHints = isChallenge
+    ? lab.hints.slice(0, Math.min(revealedHints, lab.hints.length))
+    : [];
+  const hasMoreHints = isChallenge && visibleHints.length < lab.hints.length;
 
   const handleResetClick = () => {
     if (s.dirty) {
@@ -54,8 +137,13 @@ export function LabBrief({
   const handleConfirmReset = async () => {
     await controller.dispatch({ type: "lab.reset", discardChanges: true });
     if (!controller.getSnapshot().issue) {
-      dialogRef.current?.close();
+      resetDialogRef.current?.close();
     }
+  };
+
+  const handleConfirmExplanation = () => {
+    onRevealExplanation();
+    explanationDialogRef.current?.close();
   };
 
   return (
@@ -66,10 +154,29 @@ export function LabBrief({
       >
         <header className="flex items-start justify-between gap-2 border-b border-border p-4">
           <div className="grid min-w-0 gap-1">
-            <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-primary">
-              <BookOpenIcon className="size-3.5" aria-hidden="true" />
-              <span>Preset</span>
-            </span>
+            {isChallenge ? (
+              <span className="inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
+                <WrenchIcon className="size-3.5" aria-hidden="true" />
+                <span>Challenge</span>
+                <Badge variant="default" className="normal-case tracking-normal">
+                  {formatDifficulty(lab.difficulty)}
+                </Badge>
+                {isSolved && (
+                  <Badge
+                    variant="success"
+                    className="normal-case tracking-normal"
+                  >
+                    <CircleCheckIcon className="size-3" aria-hidden="true" />
+                    Solved
+                  </Badge>
+                )}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-primary">
+                <BookOpenIcon className="size-3.5" aria-hidden="true" />
+                <span>Preset</span>
+              </span>
+            )}
             <h2 className="m-0 text-sm font-semibold text-foreground">
               {lab.title}
             </h2>
@@ -87,7 +194,7 @@ export function LabBrief({
           </Button>
         </header>
 
-        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto overscroll-contain p-4">
+        <div className="grid min-h-0 flex-1 content-start gap-4 overflow-y-auto overscroll-contain p-4">
           <p className="m-0 text-sm leading-relaxed text-foreground">
             {lab.summary}
           </p>
@@ -102,43 +209,173 @@ export function LabBrief({
             ))}
           </ul>
 
-          <div className="grid gap-2 border-t border-border pt-4">
-            <h3 className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Suggested steps
-            </h3>
-            <ol className="m-0 grid list-none gap-2 p-0">
-              {lab.steps.map((step, index) => (
-                <li
-                  key={index}
-                  className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-border pt-2 text-xs leading-relaxed text-foreground first:border-t-0 first:pt-0"
+          {isChallenge ? (
+            <>
+              <div className="grid gap-1.5 border-t border-border pt-4">
+                <h3 className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Symptom
+                </h3>
+                <p className="m-0 text-xs leading-relaxed text-foreground">
+                  {lab.symptom}
+                </p>
+              </div>
+
+              <div className="grid gap-1.5 border-t border-border pt-4">
+                <h3 className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Objective
+                </h3>
+                <p className="m-0 text-xs leading-relaxed text-foreground">
+                  {lab.objective}
+                </p>
+              </div>
+
+              {(s.checking || s.checkResult) && (
+                <div className="grid border-t border-border pt-4">
+                  {renderCheckResult(s.checking, s.checkResult)}
+                </div>
+              )}
+
+              <div className="grid gap-2 border-t border-border pt-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Hints
+                  </h3>
+                  {lab.hints.length > 0 && (
+                    <span className="font-mono text-xs text-muted-foreground">
+                      {visibleHints.length} / {lab.hints.length}
+                    </span>
+                  )}
+                </div>
+                {visibleHints.length > 0 && (
+                  <ol className="m-0 grid list-none gap-2 p-0">
+                    {visibleHints.map((hint, index) => (
+                      <li
+                        key={index}
+                        className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-border pt-2 text-xs leading-relaxed text-foreground first:border-t-0 first:pt-0"
+                      >
+                        <Badge variant="accent" aria-hidden="true">
+                          {index + 1}
+                        </Badge>
+                        <span className="min-w-0 break-words">{hint}</span>
+                      </li>
+                    ))}
+                  </ol>
+                )}
+                {hasMoreHints && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 justify-self-start"
+                    onClick={onRevealNextHint}
+                  >
+                    <LightbulbIcon className="size-4" aria-hidden="true" />
+                    <span>
+                      {visibleHints.length === 0
+                        ? "Show hint"
+                        : "Show next hint"}
+                    </span>
+                  </Button>
+                )}
+              </div>
+
+              <div className="grid gap-2 border-t border-border pt-4">
+                <h3
+                  ref={explanationHeadingRef}
+                  tabIndex={-1}
+                  className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                 >
-                  <Badge variant="accent" aria-hidden="true">
-                    {index + 1}
-                  </Badge>
-                  <span className="min-w-0 break-words">{step}</span>
-                </li>
-              ))}
-            </ol>
-          </div>
+                  Explanation
+                </h3>
+                {explanationRevealed ? (
+                  <div className="grid gap-2">
+                    <p className="m-0 text-xs leading-relaxed text-foreground">
+                      {lab.explanation}
+                    </p>
+                    {!isSolved && (
+                      <p className="m-0 text-xs leading-relaxed text-muted-foreground">
+                        Apply the fix yourself, then choose Check solution.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <Button
+                    ref={explanationTriggerRef}
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 justify-self-start"
+                    onClick={() => setConfirmExplanation(true)}
+                  >
+                    <EyeIcon className="size-4" aria-hidden="true" />
+                    <span>Show explanation</span>
+                  </Button>
+                )}
+              </div>
+            </>
+          ) : (
+            <div className="grid gap-2 border-t border-border pt-4">
+              <h3 className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Suggested steps
+              </h3>
+              <ol className="m-0 grid list-none gap-2 p-0">
+                {lab.steps.map((step, index) => (
+                  <li
+                    key={index}
+                    className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-border pt-2 text-xs leading-relaxed text-foreground first:border-t-0 first:pt-0"
+                  >
+                    <Badge variant="accent" aria-hidden="true">
+                      {index + 1}
+                    </Badge>
+                    <span className="min-w-0 break-words">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </div>
 
-        <footer className="flex items-center justify-end gap-2 border-t border-border bg-surface px-4 py-2">
+        <footer
+          className={
+            isChallenge
+              ? "flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-4 py-2"
+              : "flex items-center justify-end gap-2 border-t border-border bg-surface px-4 py-2"
+          }
+        >
           <Button
             ref={resetTriggerRef}
             type="button"
             variant="outline"
-            disabled={s.busy}
+            className="min-h-11"
+            disabled={s.busy || s.checking}
             onClick={handleResetClick}
           >
             <RotateCcwIcon className="size-4" aria-hidden="true" />
             <span>Reset lab</span>
           </Button>
+          {isChallenge && (
+            <Button
+              type="button"
+              variant="default"
+              className="primary min-h-11"
+              disabled={s.busy || s.checking || !s.runtimeReady}
+              onClick={() => void controller.dispatch({ type: "lab.check" })}
+            >
+              {s.checking ? (
+                <LoaderCircleIcon
+                  className="size-4 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : (
+                <CircleCheckIcon className="size-4" aria-hidden="true" />
+              )}
+              <span>{s.checking ? "Checking…" : "Check solution"}</span>
+            </Button>
+          )}
         </footer>
       </section>
 
       {confirmReset && (
         <Dialog
-          ref={dialogRef}
+          ref={resetDialogRef}
           className="lab-reset-dialog"
           aria-label="Reset lab"
           onClose={() => setConfirmReset(false)}
@@ -146,7 +383,7 @@ export function LabBrief({
         >
           <DialogHeader
             closeLabel="Close reset confirmation"
-            onClose={() => dialogRef.current?.close()}
+            onClose={() => resetDialogRef.current?.close()}
           >
             <DialogTitle>Reset {lab.title}?</DialogTitle>
           </DialogHeader>
@@ -183,7 +420,53 @@ export function LabBrief({
               type="button"
               variant="ghost"
               disabled={s.busy}
-              onClick={() => dialogRef.current?.close()}
+              onClick={() => resetDialogRef.current?.close()}
+            >
+              Cancel
+            </Button>
+          </DialogFooter>
+        </Dialog>
+      )}
+
+      {confirmExplanation && isChallenge && (
+        <Dialog
+          ref={explanationDialogRef}
+          className="lab-reset-dialog"
+          aria-label="Show explanation"
+          onClose={() => setConfirmExplanation(false)}
+          returnFocusTo={() =>
+            explanationTriggerRef.current ?? explanationHeadingRef.current
+          }
+        >
+          <DialogHeader
+            closeLabel="Close explanation confirmation"
+            onClose={() => explanationDialogRef.current?.close()}
+          >
+            <DialogTitle>Show explanation?</DialogTitle>
+          </DialogHeader>
+          <DialogBody>
+            <Alert variant="info">
+              <InfoIcon aria-hidden="true" />
+              <AlertTitle>Reveal solution explanation</AlertTitle>
+              <AlertDescription>
+                This explains the fault and how to fix {lab.title}. Your network
+                will not be changed automatically.
+              </AlertDescription>
+            </Alert>
+          </DialogBody>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="default"
+              className="primary"
+              onClick={handleConfirmExplanation}
+            >
+              Reveal explanation
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => explanationDialogRef.current?.close()}
             >
               Cancel
             </Button>

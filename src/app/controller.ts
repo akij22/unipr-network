@@ -1,3 +1,4 @@
+import { presentIssue } from "../content/issues.en";
 import { labs, type Lab } from "../content/labs";
 import type { SimulationClient, SessionCommand } from "../runtime/messages";
 import { issue, type Device, type NetworkConfig } from "../domain/types";
@@ -29,10 +30,14 @@ export function createAppController(
 ): AppController {
   const document = emptyDocument();
   let revision = 0,
-    requestId = 0;
+    sequence = 0,
+    sessionRequestId = 0,
+    checkId = 0;
   let state: AppState = {
     document,
     lab: null,
+    checking: false,
+    checkResult: null,
     projection: {
       revision: 0,
       operationId: null,
@@ -70,8 +75,14 @@ export function createAppController(
     onSuccess?: () => Partial<AppState>,
   ) => {
     const sentRevision = revision,
-      sentRequest = ++requestId;
-    set({ busy: true });
+      sentRequest = ++sequence;
+    sessionRequestId = sentRequest;
+    const changesOperation =
+      command.type === "reset" ||
+      command.type === "start" ||
+      command.type === "cancel";
+    if (changesOperation) checkId = 0;
+    set(changesOperation ? { busy: true, checking: false } : { busy: true });
     try {
       const result = await client.request({
         requestId: sentRequest,
@@ -79,8 +90,9 @@ export function createAppController(
         operationId,
         command,
       });
-      if (sentRevision !== revision || sentRequest !== requestId) return;
-      if (result.ok)
+      if (sentRevision !== revision || sentRequest !== sessionRequestId) return;
+      if (result.ok) {
+        if ("kind" in result.value) return;
         set({
           ...onSuccess?.(),
           projection: result.value,
@@ -91,19 +103,26 @@ export function createAppController(
               ? result.value.state.problem
               : null,
         });
-      else set({ issue: result.issue });
+      } else set({ issue: result.issue });
     } catch (cause) {
       console.error("App operation failed", cause);
-      if (sentRevision === revision && sentRequest === requestId)
+      if (sentRevision === revision && sentRequest === sessionRequestId)
         set({ issue: issue("WORKER_FAILURE", [], {}, "resource") });
     } finally {
-      if (sentRevision === revision && sentRequest === requestId)
+      if (sentRevision === revision && sentRequest === sessionRequestId)
         set({ busy: false });
     }
   };
   const openDocument = async (document: NetworkDocument, lab: Lab | null) => {
     revision++;
-    set({ runtimeReady: false, issue: null, notice: null });
+    checkId = 0;
+    set({
+      runtimeReady: false,
+      issue: null,
+      notice: null,
+      checking: false,
+      checkResult: null,
+    });
     await send({ type: "load", network: document.network }, null, () => {
       savedId = lab ? null : document.id;
       return {
@@ -128,7 +147,10 @@ export function createAppController(
       return;
     }
     revision++;
+    checkId = 0;
     set({
+      checking: false,
+      checkResult: null,
       document: { ...state.document, network },
       runtimeReady: false,
       dirty: true,
@@ -168,6 +190,7 @@ export function createAppController(
     },
     dispose() {
       if (timer !== null) clearTimeout(timer);
+      checkId = 0;
       client.dispose();
       listeners.clear();
     },
@@ -212,8 +235,11 @@ export function createAppController(
             }
             if (state.document.id === original.id) {
               savedId = result.value;
+              checkId = 0;
               set({
                 lab: null,
+                checking: false,
+                checkResult: null,
                 document: {
                   ...state.document,
                   id: result.value,
@@ -241,6 +267,71 @@ export function createAppController(
           }
           return;
         }
+        case "lab.check": {
+          const { lab, projection, document } = state;
+          if (
+            lab?.kind !== "challenge" ||
+            state.checking ||
+            !state.runtimeReady
+          )
+            return;
+          const sent = ++sequence,
+            sentRevision = revision;
+          checkId = sent;
+          set({ checking: true, checkResult: null });
+          const current = () =>
+            checkId === sent &&
+            revision === sentRevision &&
+            state.lab === lab &&
+            state.projection.operationId === projection.operationId;
+          try {
+            const result = await client.request({
+              requestId: sent,
+              revision: sentRevision,
+              operationId: projection.operationId,
+              command: {
+                type: "verify",
+                labId: lab.id,
+                network: document.network,
+                verification: lab.verification,
+              },
+            });
+            if (!current()) return;
+            if (!result.ok) {
+              if (!result.issue.code.startsWith("STALE_"))
+                set({
+                  checkResult: {
+                    kind: "resource",
+                    message: presentIssue(result.issue, document),
+                  },
+                });
+              return;
+            }
+            if (!("kind" in result.value)) return;
+            const { kind, message } = result.value;
+            const problem = kind === "solved" ? null : result.value.problem;
+            set({
+              checkResult: {
+                kind,
+                message: problem
+                  ? `${message} ${presentIssue(problem, state.document)}`
+                  : message,
+              },
+            });
+          } catch {
+            if (current())
+              set({
+                checkResult: {
+                  kind: "resource",
+                  message:
+                    "The simulator could not check this solution. Your network is intact. Try again or save it and reload.",
+                },
+              });
+          } finally {
+            if (checkId === sent) set({ checking: false });
+          }
+          return;
+        }
         case "lab.open":
         case "lab.reset":
         case "document.open": {
@@ -263,18 +354,19 @@ export function createAppController(
             return;
           }
           pause();
-          const readId = ++requestId;
+          const readId = ++sequence;
+          sessionRequestId = readId;
           set({ busy: true, issue: null });
           try {
             const loaded = await (await getRepository()).load(action.id);
-            if (readId !== requestId) return;
+            if (readId !== sessionRequestId) return;
             if (!loaded.ok) {
               set({ issue: loaded.issue });
               return;
             }
             await openDocument(loaded.value, null);
           } catch (cause) {
-            if (readId !== requestId) return;
+            if (readId !== sessionRequestId) return;
             console.error("Open saved network failed", cause);
             set({
               issue: issue(
@@ -285,7 +377,7 @@ export function createAppController(
               ),
             });
           } finally {
-            if (readId === requestId) set({ busy: false });
+            if (readId === sessionRequestId) set({ busy: false });
           }
           return;
         }

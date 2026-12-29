@@ -21,7 +21,18 @@ Open the URL printed by Vite. For physical-phone testing, serve the app through 
 
 The first visit opens a four-step walkthrough from placing hosts to following a ping. Working on the canvas pauses it. Use **Resume tour** in the bottom bar or **Help → Workspace tour** to return. **Skip tour** and **Finish** remember your choice in this browser when site storage is available. The tour never edits your network.
 
-For a ready-made network, choose **File → Labs → Switched LAN**. Follow the lab brief to send a ping and inspect the hosts’ ARP caches and the switch’s MAC table. Reopen the brief from the top bar after inspecting a device or packet.
+Open **File → Labs** or use the shortcut on the empty canvas. Each preset includes a brief with an experiment and the evidence to look for. Reopen it from the top bar after inspecting a device or packet.
+
+| Preset | What to look for |
+| --- | --- |
+| Switched LAN | Compare the first ping with a second one after ARP and MAC learning. |
+| Two Subnets with a Router | Follow a packet across the gateway and compare Ethernet addresses on each side. |
+| Multi-Router Transit | Follow static routes over a /31 link between routers. |
+| Automatic Addressing | Request DHCP and follow Discover, Offer, Request and Acknowledgement. |
+| NAT / ICMP PAT Boundary | Compare the address and ICMP identifier on either side of the boundary. |
+| Routing Loop | Watch TTL decrease until a router returns ICMP Time Exceeded. |
+
+For a troubleshooting exercise, open **Missing Default Gateway** under **Challenges**. Inspect the network, run your own simulations and edit any device or cable. Reveal hints one at a time or confirm **Show explanation** to read the fix. **Check solution** tests a separate copy of the current configuration, even while you inspect an earlier event. It leaves the live trace and learned entries in place. Only a successful explicit check marks the attempt **Solved**.
 
 **Reset network** clears the trace and learned entries while keeping your edits. **Reset lab** restores the original devices, connections and layout. Once you save a personal copy, the brief closes and you can reopen the copy from **File → My networks**. The built-in lab stays unchanged.
 

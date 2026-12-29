@@ -485,3 +485,205 @@ it("keeps the active lab through cancellation and ignores a late personal networ
     projection: { status: "idle", frontier: 0, operationId: null },
   });
 });
+
+const openChallenge = {
+  type: "lab.open",
+  id: "missing-default-gateway",
+} as const;
+const check = { type: "lab.check" } as const;
+const challengePing = {
+  type: "simulation.start",
+  operation: { kind: "ping", sourceId: "host-1", destination: "192.168.2.10" },
+} as const;
+
+async function repair(app: ReturnType<typeof make>) {
+  const network = structuredClone(app.getSnapshot().document.network);
+  const host = network.devices.find((d) => d.id === "host-1")!;
+  if (host.kind !== "host") throw new Error("Missing source host");
+  host.addressing = { mode: "manual", gateway: "192.168.1.1" };
+  await app.dispatch({ type: "config.apply", network });
+}
+
+it("diagnoses the missing gateway and awards a repair only on an explicit isolated check", async () => {
+  const app = make();
+  await app.dispatch(openChallenge);
+  await app.dispatch(check);
+  expect(app.getSnapshot().checkResult).toMatchObject({
+    kind: "protocol",
+    message: expect.stringMatching(/gateway/i),
+  });
+  await repair(app);
+  expect(app.getSnapshot().checkResult).toBeNull();
+  await app.dispatch(challengePing);
+  for (
+    let i = 0;
+    i < 100 && app.getSnapshot().projection.status === "active";
+    i++
+  )
+    await app.dispatch({ type: "simulation.next" });
+  const completed = app.getSnapshot().projection;
+  expect(completed.status).toBe("completed");
+  expect(app.getSnapshot().checkResult).toBeNull();
+  await app.dispatch({ type: "simulation.previous" });
+  const historical = structuredClone(app.getSnapshot().projection);
+  expect(Object.keys(historical.state.arp).length).toBeGreaterThan(0);
+  await app.dispatch(check);
+  expect(app.getSnapshot()).toMatchObject({
+    checking: false,
+    checkResult: { kind: "solved" },
+    projection: historical,
+  });
+  await app.dispatch({ type: "simulation.next" });
+  expect(app.getSnapshot().projection).toEqual(completed);
+  await app.dispatch({ type: "device.remove", id: "router-1" });
+  expect(app.getSnapshot().checkResult).toBeNull();
+  await app.dispatch(check);
+  expect(app.getSnapshot().checkResult).toMatchObject({
+    kind: "structural",
+    message: expect.stringMatching(/router/i),
+  });
+  await app.dispatch({ type: "lab.reset", discardChanges: true });
+  expect(app.getSnapshot().checkResult).toBeNull();
+  await app.dispatch(check);
+  expect(app.getSnapshot().checkResult?.kind).toBe("protocol");
+});
+
+it("rejects a direct cable between the required hosts even with a working local ping", async () => {
+  const app = make();
+  await app.dispatch(openChallenge);
+  const network = structuredClone(app.getSnapshot().document.network);
+  network.links = [
+    {
+      id: "shortcut",
+      ends: [
+        { deviceId: "host-1", portId: "eth0" },
+        { deviceId: "host-2", portId: "eth0" },
+      ],
+    },
+  ];
+  network.devices.find((d) => d.id === "host-1")!.ports[0].address!.prefix = 16;
+  network.devices.find((d) => d.id === "host-2")!.ports[0].address!.prefix = 16;
+  await app.dispatch({ type: "config.apply", network });
+  await app.dispatch(check);
+  expect(app.getSnapshot().checkResult).toMatchObject({
+    kind: "structural",
+    message: expect.stringMatching(/broadcast domain/i),
+  });
+});
+
+it.each(["edit", "reset", "switch", "restart"] as const)(
+  "discards a delayed pass after %s",
+  async (change) => {
+    const session = createSession(
+      { devices: [], links: [] },
+      0,
+      memoryJournal(),
+    );
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const app = createAppController({
+      async request(request) {
+        const result = await session.handle(request);
+        if (request.command.type === "verify") await gate;
+        return result;
+      },
+      dispose() {},
+    });
+    await app.dispatch(openChallenge);
+    await repair(app);
+    const pending = app.dispatch(check);
+    expect(app.getSnapshot()).toMatchObject({ checking: true, busy: false });
+    if (change === "edit")
+      await app.dispatch({ type: "device.remove", id: "host-2" });
+    if (change === "reset") await app.dispatch({ type: "simulation.reset" });
+    if (change === "switch")
+      await app.dispatch({ ...openLan, discardChanges: true });
+    if (change === "restart")
+      await app.dispatch({ type: "lab.reset", discardChanges: true });
+    release();
+    await pending;
+    expect(app.getSnapshot()).toMatchObject({
+      checking: false,
+      checkResult: null,
+    });
+  },
+);
+
+it("requires the designated router to actually forward the request", async () => {
+  const app = make();
+  await app.dispatch(openChallenge);
+  await repair(app);
+  const network = structuredClone(app.getSnapshot().document.network);
+  const substitute = structuredClone(
+    network.devices.find((d) => d.id === "router-1")!,
+  );
+  substitute.id = "router-2";
+  substitute.ports.forEach((port, i) => {
+    port.mac = `02:00:00:00:02:0${i}`;
+  });
+  network.devices.push(substitute);
+  for (const link of network.links)
+    for (const end of link.ends)
+      if (end.deviceId === "router-1") end.deviceId = substitute.id;
+  await app.dispatch({ type: "config.apply", network });
+  await app.dispatch(check);
+  expect(app.getSnapshot().checkResult).toMatchObject({
+    kind: "structural",
+    message: expect.stringMatching(/bypassed.*router/i),
+  });
+});
+
+it("requires the designated host to originate the echo reply", async () => {
+  const app = make();
+  await app.dispatch(openChallenge);
+  await repair(app);
+  const network = structuredClone(app.getSnapshot().document.network);
+  const substitute = structuredClone(
+    network.devices.find((d) => d.id === "host-2")!,
+  );
+  substitute.id = "host-3";
+  substitute.ports[0].mac = "02:00:00:00:00:03";
+  network.devices.push(substitute);
+  for (const link of network.links)
+    for (const end of link.ends)
+      if (end.deviceId === "host-2") end.deviceId = substitute.id;
+  await app.dispatch({ type: "config.apply", network });
+  await app.dispatch(check);
+  expect(app.getSnapshot().checkResult).toMatchObject({
+    kind: "structural",
+    message: expect.stringMatching(/another device/i),
+  });
+});
+
+it("can check while a manual step is awaiting its response", async () => {
+  const session = createSession({ devices: [], links: [] }, 0, memoryJournal());
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const app = createAppController({
+    async request(request) {
+      const result = await session.handle(request);
+      if (request.command.type === "next") await gate;
+      return result;
+    },
+    dispose() {},
+  });
+  await app.dispatch(openChallenge);
+  await repair(app);
+  await app.dispatch(challengePing);
+  const step = app.dispatch({ type: "simulation.next" });
+  try {
+    await app.dispatch(check);
+    expect(app.getSnapshot()).toMatchObject({
+      checkResult: { kind: "solved" },
+      projection: { cursor: 0 },
+    });
+  } finally {
+    release();
+    await step;
+  }
+  expect(app.getSnapshot().projection.cursor).toBe(1);
+});

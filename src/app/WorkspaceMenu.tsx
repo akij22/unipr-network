@@ -2,14 +2,18 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BookOpenIcon,
   CableIcon,
+  CircleCheckIcon,
   FlaskConicalIcon,
   FolderOpenIcon,
+  LoaderCircleIcon,
   NetworkIcon,
   PlayIcon,
   PlusIcon,
   SaveIcon,
   SendHorizontalIcon,
+  WrenchIcon,
 } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useWorkspaceTour } from "../features/learning/WorkspaceTour";
 import type { AppController } from "./types";
@@ -152,7 +156,7 @@ export function WorkspaceMenu({
             <span>My networks</span>
           </button>
           <button type="button" className="topbar-item"
-            onClick={() => choose("file", actions.openLabs)}>
+            onClick={() => choose("file", () => actions.openLabs("menu"))}>
             <FlaskConicalIcon size={18} aria-hidden="true" />
             <span>Labs</span>
           </button>
@@ -198,25 +202,58 @@ export function WorkspaceMenu({
         </>)}
       </nav>
       <div className="topbar-actions">
-        {state.lab && onToggleLabBrief && (
-          <Button
-            type="button"
-            variant="surface"
-            size="sm"
-            className="topbar-lab"
-            data-lab-trigger="topbar"
-            aria-pressed={!!labBriefOpen}
-            aria-label={`Lab brief: ${state.lab.title}`}
-            title={`${labBriefOpen ? "Hide" : "Show"} ${state.lab.title} brief`}
-            onClick={() => {
-              setOpenMenu(null);
-              onToggleLabBrief();
-            }}
-          >
-            <BookOpenIcon size={16} aria-hidden="true" />
-            <span className="topbar-lab-label">{state.lab.title}</span>
-          </Button>
-        )}
+        {state.lab && onToggleLabBrief && (() => {
+          const isChallenge = state.lab.kind === "challenge";
+          const isSolved = isChallenge && state.checkResult?.kind === "solved";
+          const statusSuffix = isChallenge
+            ? state.checking
+              ? " (Checking)"
+              : isSolved
+                ? " (Solved)"
+                : ""
+            : "";
+          return (
+            <Button
+              type="button"
+              variant="surface"
+              size="sm"
+              className="topbar-lab"
+              data-lab-trigger="topbar"
+              data-lab-solved={isSolved ? "true" : undefined}
+              aria-pressed={!!labBriefOpen}
+              aria-label={`Lab brief: ${state.lab.title}${statusSuffix}`}
+              title={`${labBriefOpen ? "Hide" : "Show"} ${state.lab.title} brief${statusSuffix}`}
+              onClick={() => {
+                setOpenMenu(null);
+                onToggleLabBrief();
+              }}
+            >
+              {state.checking ? (
+                <LoaderCircleIcon
+                  size={16}
+                  className="animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : isSolved ? (
+                <CircleCheckIcon
+                  size={16}
+                  className="topbar-lab-solved-icon"
+                  aria-hidden="true"
+                />
+              ) : isChallenge ? (
+                <WrenchIcon size={16} aria-hidden="true" />
+              ) : (
+                <BookOpenIcon size={16} aria-hidden="true" />
+              )}
+              <span className="topbar-lab-label">{state.lab.title}</span>
+              {isSolved && (
+                <Badge variant="success" className="topbar-lab-status">
+                  Solved
+                </Badge>
+              )}
+            </Button>
+          );
+        })()}
         <button
           type="button"
           className="topbar-start"

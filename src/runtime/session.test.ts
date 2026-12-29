@@ -162,6 +162,7 @@ it("does not let a delayed start replace a newer loaded network", async () => {
 
 it("follows the Switched LAN brief through ARP, switch learning and a cached ping", async () => {
   const lab = labs.find((entry) => entry.id === "switched-lan")!;
+  if (lab.kind !== "preset") throw new Error("Expected a preset");
   expect(lab.steps.join(" ")).toContain("192.168.1.20");
   const session = createSession(lab.network, 1, memoryJournal());
   let requestId = 0;
@@ -191,4 +192,56 @@ it("follows the Switched LAN brief through ARP, switch learning and a cached pin
     "switch-1/02:00:00:00:00:02": "p2",
   });
   expect((await ping("repeat")).events).not.toContain("arp.request");
+});
+
+it("bounds verification work without using the live journal or changing the active operation", async () => {
+  const lab = labs.find((entry) => entry.id === "missing-default-gateway")!;
+  if (lab.kind !== "challenge") throw new Error("Expected a challenge");
+  const journal = memoryJournal();
+  const session = createSession(lab.network, 1, journal, 1);
+  const identity = { revision: 1, operationId: "manual" };
+  await session.handle({
+    ...identity,
+    requestId: 1,
+    command: {
+      type: "start",
+      operation: {
+        kind: "ping",
+        sourceId: "host-1",
+        destination: "192.168.1.1",
+      },
+    },
+  });
+  const before = await journal.read("manual", 0, 100);
+  const command = {
+    type: "verify",
+    labId: lab.id,
+    network: lab.network,
+    verification: lab.verification,
+  } as const;
+  expect(
+    await session.handle({ ...identity, requestId: 2, command }),
+  ).toMatchObject({
+    ok: true,
+    value: { kind: "resource", message: expect.stringMatching(/limit/i) },
+  });
+  expect(await journal.read("manual", 0, 100)).toEqual(before);
+  expect(
+    await session.handle({
+      ...identity,
+      requestId: 3,
+      command,
+      operationId: "stale",
+    }),
+  ).toMatchObject({ ok: false, issue: { code: "STALE_OPERATION" } });
+  expect(
+    await session.handle({
+      ...identity,
+      requestId: 4,
+      command: { type: "next" },
+    }),
+  ).toMatchObject({
+    ok: true,
+    value: { cursor: 1, operationId: "manual", status: "active" },
+  });
 });

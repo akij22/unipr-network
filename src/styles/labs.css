@@ -4,17 +4,32 @@
 .topbar-lab {
   min-height: 34px;
   min-width: 44px;
-  max-width: 180px;
+  max-width: 240px;
 }
 
 .topbar-lab svg {
   color: var(--color-primary);
 }
 
+.topbar-lab .topbar-lab-solved-icon {
+  color: var(--color-good);
+}
+
 .topbar-lab-label {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.topbar-lab-status {
+  flex: none;
+}
+
+.lab-empty-shortcut {
+  position: absolute;
+  right: var(--overlay-gap);
+  bottom: var(--bottom-clearance);
+  box-shadow: var(--shadow-popover);
 }
 
 @media (pointer: coarse) {
@@ -29,7 +44,8 @@
     padding-inline: 0;
   }
 
-  .topbar-lab-label {
+  .topbar-lab-label,
+  .topbar-lab-status {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -37,10 +53,30 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
+
+  .lab-empty-shortcut {
+    left: var(--overlay-gap);
+    right: auto;
+    bottom: calc(var(--bottom-clearance) + 52px);
+  }
 }
 
 .lab-library-dialog {
   width: min(560px, calc(100vw - var(--space-lg)));
+}
+
+.lab-library-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.lab-library-dialog [data-slot="dialog-body"] {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline-end: var(--space-xs);
 }
 
 .lab-reset-dialog {

@@ -1,15 +1,36 @@
+import { additionalPresets } from "./presets";
 import type { NetworkConfig } from "../domain/types";
 
-export type Lab = Readonly<{
+export type RoutedPing = Readonly<{
+  kind: "routed-ping";
+  sourceId: string;
+  targetId: string;
+  destination: string;
+  routerId: string;
+}>;
+
+type LabDetails = Readonly<{
   id: string;
-  kind: "preset";
   title: string;
   summary: string;
   tags: readonly string[];
-  steps: readonly string[];
   network: NetworkConfig;
   layout: Record<string, { name: string; x: number; z: number }>;
 }>;
+
+export type Lab = LabDetails &
+  (
+    | Readonly<{ kind: "preset"; steps: readonly string[] }>
+    | Readonly<{
+        kind: "challenge";
+        difficulty: "beginner";
+        symptom: string;
+        objective: string;
+        hints: readonly string[];
+        explanation: string;
+        verification: RoutedPing;
+      }>
+  );
 
 export const labs: readonly Lab[] = [
   {
@@ -53,6 +74,77 @@ export const labs: readonly Lab[] = [
     layout: {
       "host-1": { name: "Host 1", x: -4, z: 2 },
       "switch-1": { name: "Switch 1", x: 0, z: -2 },
+      "host-2": { name: "Host 2", x: 4, z: 2 },
+    },
+  },
+  ...additionalPresets,
+  {
+    id: "missing-default-gateway",
+    kind: "challenge",
+    title: "Missing Default Gateway",
+    difficulty: "beginner",
+    summary:
+      "Find out why a host can reach its local router but cannot ping another subnet.",
+    tags: ["IPv4", "ARP", "ICMP"],
+    symptom:
+      "Host 1 can ping 192.168.1.1, but a ping to Host 2 at 192.168.2.10 fails.",
+    objective:
+      "Ping Host 2 (192.168.2.10) from Host 1 through Router 1. Keep the hosts in separate broadcast domains.",
+    hints: [
+      "Try both pings from Host 1. Does the failed ping get as far as an ARP request?",
+      "Compare Host 1’s /24 subnet with the destination. Which device can forward a packet between them?",
+      "Inspect Router 1’s interface on Host 1’s link. Compare its address with Host 1’s default gateway setting.",
+    ],
+    explanation:
+      "Host 1 has no default gateway. It can reach its own subnet directly, but it needs a next hop for 192.168.2.10. Set Host 1’s default gateway to 192.168.1.1, the address of Router 1 on its link. Host 1 can then use ARP to find the router’s MAC address while keeping Host 2 as the IPv4 destination.",
+    verification: {
+      kind: "routed-ping",
+      sourceId: "host-1",
+      targetId: "host-2",
+      destination: "192.168.2.10",
+      routerId: "router-1",
+    },
+    network: {
+      devices: [
+        ...[1, 2].map((n) => ({
+          id: `host-${n}`,
+          kind: "host" as const,
+          addressing: {
+            mode: "manual" as const,
+            gateway: n === 1 ? null : "192.168.2.1",
+          },
+          ports: [
+            {
+              id: "eth0",
+              mac: `02:00:00:00:00:0${n}`,
+              address: { ip: `192.168.${n}.10`, prefix: 24 },
+            },
+          ],
+        })),
+        {
+          id: "router-1",
+          kind: "router",
+          routes: [],
+          dhcpScopes: [],
+          nat: null,
+          ports: [1, 2].map((n) => ({
+            id: `eth${n - 1}`,
+            mac: `02:00:00:00:01:0${n}`,
+            address: { ip: `192.168.${n}.1`, prefix: 24 },
+          })),
+        },
+      ],
+      links: [1, 2].map((n) => ({
+        id: `link-${n}`,
+        ends: [
+          { deviceId: `host-${n}`, portId: "eth0" },
+          { deviceId: "router-1", portId: `eth${n - 1}` },
+        ],
+      })),
+    },
+    layout: {
+      "host-1": { name: "Host 1", x: -4, z: 2 },
+      "router-1": { name: "Router 1", x: 0, z: -2 },
       "host-2": { name: "Host 2", x: 4, z: 2 },
     },
   },

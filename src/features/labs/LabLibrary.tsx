@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import {
   ArrowUpRightIcon,
   CheckIcon,
+  CircleCheckIcon,
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -21,6 +22,10 @@ import { useApp } from "../../app/use-app";
 import { labs, type Lab } from "../../content/labs";
 import { presentIssue } from "../../content/issues.en";
 
+function formatDifficulty(difficulty: string) {
+  return difficulty.charAt(0).toUpperCase() + difficulty.slice(1);
+}
+
 export function LabLibrary({
   controller,
   onClose,
@@ -36,6 +41,9 @@ export function LabLibrary({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const handoffRef = useRef(false);
   const [pending, setPending] = useState<Lab | null>(null);
+
+  const presets = labs.filter((lab) => lab.kind === "preset");
+  const challenges = labs.filter((lab) => lab.kind === "challenge");
 
   const openLab = async (lab: Lab, discardChanges = false) => {
     await controller.dispatch({
@@ -56,6 +64,68 @@ export function LabLibrary({
       return;
     }
     void openLab(lab, false);
+  };
+
+  const renderCard = (lab: Lab) => {
+    const active = s.lab?.id === lab.id;
+    const solved =
+      active && lab.kind === "challenge" && s.checkResult?.kind === "solved";
+    return (
+      <Button
+        key={lab.id}
+        type="button"
+        variant="surface"
+        size="card"
+        className="lab-card"
+        disabled={s.busy}
+        onClick={() => handleSelectLab(lab)}
+      >
+        <span className="col-start-1 flex flex-wrap items-center gap-2">
+          {lab.kind === "preset" ? (
+            <Badge variant="default">Preset</Badge>
+          ) : (
+            <>
+              <Badge variant="accent">Challenge</Badge>
+              <Badge variant="default">{formatDifficulty(lab.difficulty)}</Badge>
+            </>
+          )}
+          {active && (
+            <Badge variant="accent">
+              <CheckIcon className="size-3" aria-hidden="true" />
+              Active
+            </Badge>
+          )}
+          {solved && (
+            <Badge variant="success">
+              <CircleCheckIcon className="size-3" aria-hidden="true" />
+              Solved
+            </Badge>
+          )}
+        </span>
+        <strong className="col-start-1 text-sm font-semibold text-foreground">
+          {lab.title}
+        </strong>
+        <span className="col-start-1 text-xs leading-relaxed text-muted-foreground">
+          {lab.summary}
+        </span>
+        <span
+          className="col-start-1 mt-1 flex flex-wrap gap-1"
+          aria-label="Protocols"
+        >
+          {lab.tags.map((tag) => (
+            <Badge key={tag} variant="mono">
+              {tag}
+            </Badge>
+          ))}
+        </span>
+        <span
+          className="col-start-2 row-span-4 self-center text-primary"
+          aria-hidden="true"
+        >
+          <ArrowUpRightIcon className="size-4" />
+        </span>
+      </Button>
+    );
   };
 
   return (
@@ -135,53 +205,35 @@ export function LabLibrary({
             </DialogFooter>
           </section>
         ) : (
-          <div className="grid gap-2">
-            {labs.map((lab) => {
-              const active = s.lab?.id === lab.id;
-              return (
-                <Button
-                  key={lab.id}
-                  type="button"
-                  variant="surface"
-                  size="card"
-                  className="lab-card"
-                  disabled={s.busy}
-                  onClick={() => handleSelectLab(lab)}
+          <div className="grid gap-4">
+            {presets.length > 0 && (
+              <section
+                className="grid gap-2"
+                aria-labelledby="lab-library-presets"
+              >
+                <h3
+                  id="lab-library-presets"
+                  className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
                 >
-                  <span className="col-start-1 flex items-center gap-2">
-                    <Badge variant="default">Preset</Badge>
-                    {active && (
-                      <Badge variant="accent">
-                        <CheckIcon className="size-3" aria-hidden="true" />
-                        Active
-                      </Badge>
-                    )}
-                  </span>
-                  <strong className="col-start-1 text-sm font-semibold text-foreground">
-                    {lab.title}
-                  </strong>
-                  <span className="col-start-1 text-xs leading-relaxed text-muted-foreground">
-                    {lab.summary}
-                  </span>
-                  <span
-                    className="col-start-1 mt-1 flex flex-wrap gap-1"
-                    aria-label="Protocols"
-                  >
-                    {lab.tags.map((tag) => (
-                      <Badge key={tag} variant="mono">
-                        {tag}
-                      </Badge>
-                    ))}
-                  </span>
-                  <span
-                    className="col-start-2 row-span-4 self-center text-primary"
-                    aria-hidden="true"
-                  >
-                    <ArrowUpRightIcon className="size-4" />
-                  </span>
-                </Button>
-              );
-            })}
+                  Presets
+                </h3>
+                <div className="grid gap-2">{presets.map(renderCard)}</div>
+              </section>
+            )}
+            {challenges.length > 0 && (
+              <section
+                className="grid gap-2 border-t border-border pt-4"
+                aria-labelledby="lab-library-challenges"
+              >
+                <h3
+                  id="lab-library-challenges"
+                  className="m-0 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+                >
+                  Challenges
+                </h3>
+                <div className="grid gap-2">{challenges.map(renderCard)}</div>
+              </section>
+            )}
           </div>
         )}
       </DialogBody>

@@ -44,6 +44,13 @@ describe("Lab UI standards guardrails", () => {
       svgMatches.length,
       "WorkspaceMenu.tsx may only contain the single BrandMark <svg>",
     ).toBe(1);
+    expect(menuSource, "WorkspaceMenu.tsx must not contain static style={{}}").not.toMatch(
+      /\bstyle=\{\{/,
+    );
+    expect(
+      menuSource,
+      "WorkspaceMenu.tsx must not contain arbitrary Tailwind color/radius/z-index/shadow classes",
+    ).not.toMatch(/\b(?:bg|text|border|rounded|z|shadow)-\[/);
   });
 
   it("keeps labs.css free of hardcoded colors, ad-hoc z-index, and non-canonical breakpoints", () => {

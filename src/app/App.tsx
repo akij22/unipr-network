@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { LayersIcon } from "lucide-react";
+import { FlaskConicalIcon, LayersIcon } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { useWorkspaceActions, type WorkspaceActions } from "./use-workspace-actions";
 import { WorkspaceMenu } from "./WorkspaceMenu";
@@ -54,6 +55,13 @@ function restoreLabTriggerFocus() {
   restoreFocus(() => document.querySelector<HTMLElement>('[data-lab-trigger="topbar"]'));
 }
 
+function restoreEmptyLabsFocus() {
+  restoreFocus(() =>
+    document.querySelector<HTMLElement>('[data-labs-trigger="canvas"]') ??
+    document.querySelector<HTMLElement>('[data-menu="file"]'),
+  );
+}
+
 export function App({ controller, renderActions }: {
   controller: AppController;
   renderActions?: (actions: WorkspaceActions) => ReactNode;
@@ -67,6 +75,14 @@ export function App({ controller, renderActions }: {
   const [inspecting, setInspecting] = useState<"packet" | "device">("device");
   const [labBriefOpen, setLabBriefOpen] = useState(() => state.lab !== null);
   const [labModalOpen, setLabModalOpen] = useState(false);
+  const [labAssistance, setLabAssistance] = useState<{
+    epoch: number;
+    revealedHints: number;
+    explanationRevealed: boolean;
+  }>({ epoch: state.viewEpoch, revealedHints: 0, explanationRevealed: false });
+  const currentLabAssistance = labAssistance.epoch === state.viewEpoch;
+  const revealedHints = currentLabAssistance ? labAssistance.revealedHints : 0;
+  const explanationRevealed = currentLabAssistance && labAssistance.explanationRevealed;
   const pendingLabRef = useRef<string | null>(null);
   const [networksOpen, setNetworksOpen] = useState(false);
   const networkAnalysis = useMemo(
@@ -320,7 +336,8 @@ export function App({ controller, renderActions }: {
           controller={controller}
           onClose={() => {
             setLabs(false);
-            restoreMenuFocus("file");
+            if (actions.labsSource === "empty-canvas") restoreEmptyLabsFocus();
+            else restoreMenuFocus("file");
           }}
           onSaveBeforeOpen={(labId) => {
             pendingLabRef.current = labId;
@@ -375,6 +392,27 @@ export function App({ controller, renderActions }: {
             {labActive ? (
               <LabBrief
                 controller={controller}
+                revealedHints={revealedHints}
+                explanationRevealed={explanationRevealed}
+                onRevealNextHint={() =>
+                  setLabAssistance((previous) => {
+                    const count = previous.epoch === state.viewEpoch ? previous.revealedHints : 0;
+                    const max = state.lab?.kind === "challenge" ? state.lab.hints.length : 0;
+                    return {
+                      epoch: state.viewEpoch,
+                      revealedHints: Math.min(count + 1, max),
+                      explanationRevealed:
+                        previous.epoch === state.viewEpoch && previous.explanationRevealed,
+                    };
+                  })
+                }
+                onRevealExplanation={() =>
+                  setLabAssistance((previous) => ({
+                    epoch: state.viewEpoch,
+                    revealedHints: previous.epoch === state.viewEpoch ? previous.revealedHints : 0,
+                    explanationRevealed: true,
+                  }))
+                }
                 onClose={() => {
                   setLabBriefOpen(false);
                   restoreLabTriggerFocus();
@@ -415,6 +453,20 @@ export function App({ controller, renderActions }: {
               <DeviceInspector controller={controller} />
             ) : null}
           </div>
+          {state.document.network.devices.length === 0 && (
+            <Button
+              type="button"
+              variant="surface"
+              size="default"
+              className="lab-empty-shortcut z-10 min-h-11 rounded-lg px-3"
+              data-labs-trigger="canvas"
+              disabled={state.busy}
+              onClick={() => actions.openLabs("empty-canvas")}
+            >
+              <FlaskConicalIcon className="size-4 text-primary" aria-hidden="true" />
+              <span>Open Lab Library</span>
+            </Button>
+          )}
           <button
             type="button"
             className="networks-canvas-toggle"

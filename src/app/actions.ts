@@ -16,6 +16,7 @@ export type DocumentAction =
 export type AppAction =
   | DocumentAction
   | { type: "lab.open"; id: string; discardChanges?: boolean }
+  | { type: "lab.check" }
   | { type: "lab.reset"; discardChanges?: boolean }
   | SimulationAction
   | { type: "device.add"; kind: DeviceKind }
