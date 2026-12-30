@@ -76,6 +76,19 @@
   color: var(--color-on-primary);
 }
 
+@media (min-width: 60rem) and (min-height: 501px) {
+  .networks-canvas-toggle {
+    left: calc(96px + var(--overlay-gap));
+  }
+}
+
+@media (max-width: 59.99rem), (max-height: 500px) {
+  .lab:has(.device-rail[data-open="true"]) .networks-canvas-toggle {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 @media (max-width: 47.99rem) {
   .networks-canvas-toggle {
     min-height: 44px;
