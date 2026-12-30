@@ -84,3 +84,33 @@ test("hints survive inspection and an explanation never applies the repair", asy
   await expect(reveal).toBeVisible();
   await expect(brief).not.toContainText("Verification failed");
 });
+
+test("every challenge opens with a fault and keeps its explanation behind confirmation", async ({ page }) => {
+  await page.goto("/");
+  for (const [title, difficulty] of [
+    ["Missing Default Gateway", "Beginner"],
+    ["Subnet Mask Mismatch", "Beginner"],
+    ["Missing Return Route", "Intermediate"],
+    ["Ethernet Switching Loop", "Intermediate"],
+    ["Broken DHCP Configuration", "Intermediate"],
+    ["NAT Boundary Misconfiguration", "Advanced"],
+  ]) {
+    await test.step(title, async () => {
+      await menuAction(page, "Labs");
+      const library = page.getByRole("dialog", { name: "Lab Library" });
+      const card = library.getByRole("button").filter({ hasText: title });
+      await expect(card).toContainText(difficulty);
+      await card.click();
+      const brief = page.getByRole("region", { name: title + " lab brief" });
+      await expect(brief.getByRole("heading", { name: "Objective" })).toBeVisible();
+      await brief.getByRole("button", { name: "Check solution" }).click();
+      await expect(brief).toContainText(/Verification failed|Topology requirement not met/);
+      await expect(brief.getByRole("button", { name: "Show hint", exact: true })).toBeVisible();
+      await brief.getByRole("button", { name: "Show explanation" }).click();
+      const dialog = page.getByRole("dialog", { name: "Show explanation" });
+      await dialog.getByRole("button", { name: "Reveal explanation" }).click();
+      await expect(dialog).toBeHidden();
+      await expect(brief.getByRole("button", { name: "Show explanation" })).toHaveCount(0);
+    });
+  }
+});

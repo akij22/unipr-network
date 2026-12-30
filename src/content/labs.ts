@@ -1,13 +1,18 @@
+import { additionalChallenges } from "./challenges";
 import { additionalPresets } from "./presets";
 import type { NetworkConfig } from "../domain/types";
 
-export type RoutedPing = Readonly<{
-  kind: "routed-ping";
+type PingEndpoints = Readonly<{
   sourceId: string;
   targetId: string;
   destination: string;
-  routerId: string;
 }>;
+
+export type Verification = PingEndpoints & (
+  | Readonly<{ kind: "routed-ping"; routerIds: readonly string[]; requireUntranslated?: boolean }>
+  | Readonly<{ kind: "switched-ping"; switchIds: readonly string[] }>
+  | Readonly<{ kind: "dhcp-ping" | "pat-ping"; routerId: string }>
+);
 
 type LabDetails = Readonly<{
   id: string;
@@ -23,12 +28,12 @@ export type Lab = LabDetails &
     | Readonly<{ kind: "preset"; steps: readonly string[] }>
     | Readonly<{
         kind: "challenge";
-        difficulty: "beginner";
+        difficulty: "beginner" | "intermediate" | "advanced";
         symptom: string;
         objective: string;
         hints: readonly string[];
         explanation: string;
-        verification: RoutedPing;
+        verification: Verification;
       }>
   );
 
@@ -102,7 +107,7 @@ export const labs: readonly Lab[] = [
       sourceId: "host-1",
       targetId: "host-2",
       destination: "192.168.2.10",
-      routerId: "router-1",
+      routerIds: ["router-1"],
     },
     network: {
       devices: [
@@ -148,4 +153,5 @@ export const labs: readonly Lab[] = [
       "host-2": { name: "Host 2", x: 4, z: 2 },
     },
   },
+  ...additionalChallenges,
 ];

@@ -1,6 +1,6 @@
 import { fail, issue, ok, type NetworkConfig } from "../domain/types";
 import type { Journal } from "../storage/journal";
-import { verifyRoutedPing } from "./verify";
+import { verifyChallenge } from "./verify";
 import type {
   WorkerRequest,
   Projection,
@@ -63,7 +63,7 @@ export function createSession(
       return fail(issue("STALE_OPERATION", [], {}, "resource"));
     if (command.type === "verify") {
       const token = generation;
-      const result = await verifyRoutedPing(
+      const result = await verifyChallenge(
         command,
         verificationSteps,
         () => token !== generation,

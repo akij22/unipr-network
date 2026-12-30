@@ -32,7 +32,18 @@ Open **File → Labs** or use the shortcut on the empty canvas. Each preset incl
 | NAT / ICMP PAT Boundary | Compare the address and ICMP identifier on either side of the boundary. |
 | Routing Loop | Watch TTL decrease until a router returns ICMP Time Exceeded. |
 
-For a troubleshooting exercise, open **Missing Default Gateway** under **Challenges**. Inspect the network, run your own simulations and edit any device or cable. Reveal hints one at a time or confirm **Show explanation** to read the fix. **Check solution** tests a separate copy of the current configuration, even while you inspect an earlier event. It leaves the live trace and learned entries in place. Only a successful explicit check marks the attempt **Solved**.
+For troubleshooting practice, choose a challenge under **File → Labs**.
+
+| Difficulty | Challenge | What to investigate |
+| --- | --- | --- |
+| Beginner | Missing Default Gateway | Why does a local ping work while a remote ping fails? |
+| Beginner | Subnet Mask Mismatch | Which destinations does each host consider local? |
+| Intermediate | Missing Return Route | Can the reply travel back to the source? |
+| Intermediate | Ethernet Switching Loop | Which cable can you remove while keeping the hosts connected through switches? |
+| Intermediate | Broken DHCP Configuration | Can the client obtain a lease and then use it to ping the target? |
+| Advanced | NAT Boundary Misconfiguration | Does the boundary router translate the ICMP exchange in both directions? |
+
+Inspect the network, run your own simulations and edit any device or cable. The Ethernet loop blocks simulation until you break the cycle. You can still inspect devices and edit cables. Reveal hints one at a time or confirm **Show explanation** to read the fix. **Check solution** tests a separate copy of the current configuration, even while you inspect an earlier event. It leaves the live trace and learned entries in place. Only a successful explicit check marks the attempt **Solved**.
 
 The library remembers only the IDs of solved challenges in this browser profile on this site. Reopening or resetting a challenge starts a fresh attempt. A previous solve stays visible even if the current check fails. Clearing site data removes this history. If progress storage is blocked, full or unreadable, new completions last only until you reload or close the page.
 

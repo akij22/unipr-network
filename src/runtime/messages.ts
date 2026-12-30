@@ -1,4 +1,4 @@
-import type { RoutedPing } from "../content/labs";
+import type { Verification } from "../content/labs";
 import type { Issue, NetworkConfig, Result } from "../domain/types";
 import type { NetworkState, Operation, SimEvent } from "../simulation/types";
 export type Projection = {
@@ -22,7 +22,7 @@ export type VerificationCommand = {
   type: "verify";
   labId: string;
   network: NetworkConfig;
-  verification: RoutedPing;
+  verification: Verification;
 };
 export type CheckResult =
   | { kind: "solved"; message: string }
