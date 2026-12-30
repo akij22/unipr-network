@@ -74,7 +74,13 @@ Use `bun run test` to run the existing Vitest suite; `bun test` invokes a differ
 
 Install the Playwright browsers with `bun run playwright install chromium firefox webkit` if absent. Run Playwright invocations sequentially: they share an output directory. The performance suite is separate from functional E2E.
 
-See [device coverage](docs/verification/device-matrix.md), [performance measurements](docs/verification/performance.md) and [acceptance evidence](docs/verification/acceptance.md). The local Firefox executable currently fails before loading the app; the all-project E2E command reports that failure. Chromium, mobile Chromium emulation and WebKit can also be run explicitly:
+See [device coverage](docs/verification/device-matrix.md), [performance measurements](docs/verification/performance.md) and [acceptance evidence](docs/verification/acceptance.md). If Playwright Firefox on macOS exits with `Could not find profile folder`, run the suite with a temporary home for macOS preferences. This leaves your normal Firefox profile untouched.
+
+```sh
+CFFIXED_USER_HOME="$(mktemp -d)" bun run test:e2e
+```
+
+To run only Chromium, mobile Chromium emulation and WebKit:
 
 ```sh
 bun run test:e2e --project=chromium --project=mobile-chromium --project=webkit

@@ -64,7 +64,7 @@
   .topbar:has(.topbar-lab) .topbar-brand,
   .topbar:has(.topbar-lab) .topbar-status,
   .topbar:has(.topbar-lab) .topbar-trigger span,
-  .topbar-lab > svg,
+  .topbar-lab:not([data-lab-solved]) > svg,
   .topbar-lab-status .lab-previous-label {
     display: none;
   }
@@ -104,6 +104,27 @@
     flex-direction: column;
     gap: 0;
     padding-inline: 0;
+  }
+
+  .topbar-actions .topbar-lab[data-lab-solved] {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+    align-content: center;
+    column-gap: var(--space-xs);
+  }
+
+  .topbar-lab[data-lab-solved] .topbar-lab-label {
+    grid-area: 1 / 1 / 2 / 3;
+    min-width: 0;
+  }
+
+  .topbar-lab[data-lab-solved] > svg {
+    justify-self: end;
+  }
+
+  .topbar-lab[data-lab-solved] .topbar-lab-status {
+    justify-self: start;
   }
 
   .topbar-lab-label {

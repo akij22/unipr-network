@@ -164,3 +164,25 @@ test("a failed save cannot continue into a replacement lab", async ({ page }) =>
   await expect(page.getByRole("group", { name: "Router 1", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Lab brief:/ })).toHaveCount(0);
 });
+
+test("a compact terminal and the lab brief take turns using the sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await menuAction(page, "Labs");
+  await page.getByRole("dialog").getByRole("button", { name: /Switched LAN/ }).click();
+  const recall = page.getByRole("button", { name: "Lab brief: Switched LAN" });
+  await expect(recall).toBeFocused();
+  await page.getByRole("button", { name: "Close lab brief" }).click();
+  await page.getByRole("group", { name: "Host 1", exact: true }).click();
+  await recall.click();
+  const brief = page.getByRole("region", { name: "Switched LAN lab brief" });
+  const terminals = page.getByRole("region", { name: "Terminals" });
+  await expect(brief).toBeVisible();
+  await page.getByRole("button", { name: "Open terminal" }).click();
+  await expect(terminals).toBeVisible();
+  await expect(brief).toBeHidden();
+  await expect(page.getByRole("navigation", { name: "Device inspection" })).toBeHidden();
+  await recall.click();
+  await expect(brief).toBeVisible();
+  await expect(terminals).toBeHidden();
+});

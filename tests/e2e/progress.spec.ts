@@ -73,3 +73,26 @@ test("the browser progress record contains only verified IDs", async ({ page }) 
   expect(await page.evaluate(() => localStorage.getItem("unipr.solved-challenges.v1")))
     .toBe('["missing-default-gateway"]');
 });
+
+test("checks a repair when browser storage is unavailable to both page and worker", async ({ page }) => {
+  await page.addInitScript(() => {
+    for (const key of ["localStorage", "indexedDB"]) {
+      Object.defineProperty(window, key, {
+        get() { throw new DOMException("Storage blocked", "SecurityError"); },
+      });
+    }
+  });
+  // Page init scripts do not run in dedicated workers.
+  let intercepted = false;
+  await page.route("**/simulation.worker.ts*", async (route) => {
+    const response = await route.fetch();
+    const blockStorage = `Object.defineProperty(self, "indexedDB", {
+      get() { throw new DOMException("Storage blocked", "SecurityError"); }
+    });`;
+    intercepted = true;
+    await route.fulfill({ response, body: blockStorage + "\n" + await response.text() });
+  });
+  await solve(page);
+  expect(intercepted).toBe(true);
+  await expect(page.locator(".lab-brief")).toContainText("Progress cannot be saved");
+});

@@ -67,11 +67,8 @@ test("drags a device to a new position and keeps simulation history", async ({
   await page.getByRole("button", { name: "Next step", exact: true }).click();
   await page.getByRole("button", { name: "Close inspector", exact: true }).click();
   const node = page.locator("[data-device-node]");
-  if (isMobile) {
-    // Keep the device reachable below the packet inspector on a phone.
-    const point = await freeCanvasPoint(page, { x: 0.15, y: 0.69 });
-    await dragCanvas(page, true, point, { x: point.x, y: point.y + 145 });
-  }
+  // Wait for the device to accept input between the playback overlays.
+  await node.click({ trial: true });
   const before = await node.boundingBox();
   // Drag the device itself across the canvas. The device snaps to the layout
   // grid, so the gesture has to cross a grid cell for the move to register.

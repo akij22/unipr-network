@@ -34,3 +34,9 @@ The preset checks used keyboard, pointer and emulated touch at 1440×900, 390×8
 The follow-up to `eb1cb85` reran the strengthened Missing Default Gateway journey on all three projects. All three passed. The inspector showed the same port addresses, peer ports and host gateways after cancelling and confirming the explanation. Editing Host 1’s gateway, checking the solution, resetting the lab and reloading retained the completion in the library.
 
 Both UI guardrail tests and all 178 Vitest tests passed. Typecheck and production build passed. Vite warned about a chunk over 500 kB and Playwright reported that FORCE_COLOR overrides NO_COLOR. No cases were skipped in the selected projects. Firefox was outside this run. Physical iPhone and Android touch and software keyboards remain unverified.
+
+### Full Lab Library regression run, 2026-12-30
+
+Playwright ran all 336 functional cases across Firefox, WebKit, Chromium and Pixel 7 emulation. 333 passed and none failed. The three desktop projects skipped the phone-only touch menu case, which passed in mobile Chromium. The run used four workers, an isolated Vite server on port 5299 and a temporary macOS preferences home via `CFFIXED_USER_HOME` to avoid Firefox's profile startup failure.
+
+Coverage included switching between the compact terminal and brief, checking a repair with storage blocked in both page and worker, moving a device during playback and reopening a saved canvas view. All 182 Vitest tests, typecheck and production build passed. Vite warned about the 669 kB main chunk and Playwright reported that FORCE_COLOR overrides NO_COLOR. Physical iPhone and Android input and the separate performance suite were outside this run.
