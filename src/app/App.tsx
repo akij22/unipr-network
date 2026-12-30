@@ -26,11 +26,13 @@ import { LabBrief } from "../features/labs/LabBrief";
 import { observeTopologyNetworks } from "../features/networks/observe-networks";
 import { NetworksCanvasOverlay } from "../features/networks/NetworksCanvasOverlay";
 
+const compactQuery = "(max-width: 59.99rem), (max-height: 500px)";
+
 function isCompactViewport() {
   return (
     typeof window !== "undefined" &&
     typeof window.matchMedia === "function" &&
-    window.matchMedia("(max-width: 59.99rem), (max-height: 500px)").matches
+    window.matchMedia(compactQuery).matches
   );
 }
 
@@ -75,14 +77,6 @@ export function App({ controller, renderActions }: {
   const [inspecting, setInspecting] = useState<"packet" | "device">("device");
   const [labBriefOpen, setLabBriefOpen] = useState(() => state.lab !== null);
   const [labModalOpen, setLabModalOpen] = useState(false);
-  const [labAssistance, setLabAssistance] = useState<{
-    epoch: number;
-    revealedHints: number;
-    explanationRevealed: boolean;
-  }>({ epoch: state.viewEpoch, revealedHints: 0, explanationRevealed: false });
-  const currentLabAssistance = labAssistance.epoch === state.viewEpoch;
-  const revealedHints = currentLabAssistance ? labAssistance.revealedHints : 0;
-  const explanationRevealed = currentLabAssistance && labAssistance.explanationRevealed;
   const pendingLabRef = useRef<string | null>(null);
   const [networksOpen, setNetworksOpen] = useState(false);
   const networkAnalysis = useMemo(
@@ -136,6 +130,9 @@ export function App({ controller, renderActions }: {
       setLabBriefOpen(labEpochKey !== null);
       if (labEpochKey !== null) {
         setCatalog(false);
+        requestAnimationFrame(() => {
+          document.querySelector<HTMLElement>('[data-lab-trigger="topbar"]')?.focus({ preventScroll: true });
+        });
         if (isCompactViewport()) {
           setTerminal((previous) => ({ ...previous, expanded: false }));
         }
@@ -145,21 +142,32 @@ export function App({ controller, renderActions }: {
 
     if (operationId !== null && operationId !== prev.operationId) {
       setLabBriefOpen(false);
-      setInspecting("packet");
+      if (labBriefOpen) setInspecting("packet");
       return;
     }
 
     if (deviceSelection !== null && deviceSelection !== prev.deviceSelection) {
       setLabBriefOpen(false);
       setInspecting("device");
+      if (isCompactViewport()) {
+        setTerminal((previous) => previous.expanded ? { ...previous, expanded: false } : previous);
+      }
     }
-  }, [labEpochKey, deviceSelection, operationId, setCatalog]);
+  }, [labEpochKey, deviceSelection, operationId, setCatalog, labBriefOpen]);
 
   useEffect(() => {
-    if (!catalog || !isCompactViewport()) return;
-    setLabBriefOpen(false);
-    setTerminal((previous) => (previous.expanded ? { ...previous, expanded: false } : previous));
-  }, [catalog]);
+    const viewport = window.matchMedia(compactQuery);
+    const reconcilePanels = () => {
+      if (!viewport.matches) return;
+      if (catalog) setLabBriefOpen(false);
+      if (catalog || labBriefOpen) {
+        setTerminal((previous) => previous.expanded ? { ...previous, expanded: false } : previous);
+      }
+    };
+    reconcilePanels();
+    viewport.addEventListener("change", reconcilePanels);
+    return () => viewport.removeEventListener("change", reconcilePanels);
+  }, [catalog, labBriefOpen]);
 
   const toggleLabBrief = () => {
     if (!state.lab) return;
@@ -392,27 +400,10 @@ export function App({ controller, renderActions }: {
             {labActive ? (
               <LabBrief
                 controller={controller}
-                revealedHints={revealedHints}
-                explanationRevealed={explanationRevealed}
-                onRevealNextHint={() =>
-                  setLabAssistance((previous) => {
-                    const count = previous.epoch === state.viewEpoch ? previous.revealedHints : 0;
-                    const max = state.lab?.kind === "challenge" ? state.lab.hints.length : 0;
-                    return {
-                      epoch: state.viewEpoch,
-                      revealedHints: Math.min(count + 1, max),
-                      explanationRevealed:
-                        previous.epoch === state.viewEpoch && previous.explanationRevealed,
-                    };
-                  })
-                }
-                onRevealExplanation={() =>
-                  setLabAssistance((previous) => ({
-                    epoch: state.viewEpoch,
-                    revealedHints: previous.epoch === state.viewEpoch ? previous.revealedHints : 0,
-                    explanationRevealed: true,
-                  }))
-                }
+                revealedHints={state.revealedHints}
+                explanationRevealed={state.explanationRevealed}
+                onRevealNextHint={() => void controller.dispatch({ type: "lab.hint" })}
+                onRevealExplanation={() => void controller.dispatch({ type: "lab.explain" })}
                 onClose={() => {
                   setLabBriefOpen(false);
                   restoreLabTriggerFocus();

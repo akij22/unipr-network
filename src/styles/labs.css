@@ -1,6 +1,15 @@
 /* Layout and responsive rules for Lab Library, Lab Brief, and Top Chrome recall.
  * Base/hover/pressed button styling lives on shared Button variants in src/components/ui/button.tsx. */
 
+.topbar-menu-icon { display: none; }
+
+@media (max-width: 59.99rem), (max-height: 500px) {
+  .canvas-app[data-terminal-expanded="true"] .inspection-overlay,
+  .canvas-app:has(.device-rail[data-open="true"]) .inspection-overlay {
+    display: none;
+  }
+}
+
 .topbar-lab {
   min-height: 34px;
   min-width: 44px;
@@ -52,31 +61,54 @@
     max-height: max(14rem, 36dvh);
   }
 
-  .topbar-lab {
-    min-height: 44px;
-    max-width: 44px;
-    padding-inline: 0;
-  }
-
-  .topbar:has([data-lab-solved]) .topbar-brand {
+  .topbar:has(.topbar-lab) .topbar-brand,
+  .topbar:has(.topbar-lab) .topbar-status,
+  .topbar:has(.topbar-lab) .topbar-trigger span,
+  .topbar-lab > svg,
+  .topbar-lab-status .lab-previous-label {
     display: none;
   }
 
-  .topbar:has([data-lab-solved]) .topbar-actions {
-    gap: var(--space-xs);
-  }
-
-  .topbar-lab[data-lab-solved] {
-    flex-direction: column;
+  .topbar:has(.topbar-lab) .topbar-menus {
+    flex: none;
     gap: 0;
   }
 
-  .topbar:has([data-lab-solved]) .topbar-trigger {
-    padding-inline: var(--space-xs);
+  .topbar:has(.topbar-lab) .topbar-trigger,
+  .topbar:has(.topbar-lab) .topbar-start {
+    width: 44px;
+    min-height: 44px;
+    padding-inline: 0;
   }
 
-  .topbar-lab-status .lab-previous-label {
-    display: none;
+  .topbar:has(.topbar-lab) .topbar-menu-icon { display: inline-block; }
+
+  .topbar:has(.topbar-lab) .topbar-popover {
+    position: fixed;
+    top: calc(var(--topbar-height) + env(safe-area-inset-top));
+    left: var(--overlay-gap);
+    right: auto;
+  }
+
+  .topbar:has(.topbar-lab) .topbar-actions {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-end;
+    gap: var(--space-xs);
+  }
+
+  .topbar-actions .topbar-lab {
+    min-height: 44px;
+    min-width: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 0;
+    padding-inline: 0;
+  }
+
+  .topbar-lab-label {
+    max-width: 100%;
+    font-size: var(--text-xs);
   }
 
   .topbar-lab-status {
@@ -84,12 +116,7 @@
     padding-inline: 0;
   }
 
-  .topbar:has([data-lab-solved]) .topbar-start {
-    min-width: 44px;
-  }
-
-  .topbar:has([data-lab-solved]) .topbar-start-label,
-  .topbar-lab-label {
+  .topbar:has(.topbar-lab) .topbar-start-label {
     position: absolute;
     width: 1px;
     height: 1px;

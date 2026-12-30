@@ -93,20 +93,20 @@ export function LabLibrary({
           )}
           {active && (
             <Badge variant="accent">
-              <CheckIcon className="size-3" aria-hidden="true" />
+              <CheckIcon className="size-4" aria-hidden="true" />
               Active
             </Badge>
           )}
           {solved && (
             <Badge variant="success">
-              <CircleCheckIcon className="size-3" aria-hidden="true" />
+              <CircleCheckIcon className="size-4" aria-hidden="true" />
               Solved
             </Badge>
           )}
           {solvedPreviously && (
             <Badge variant="default" className="text-foreground">
               <CircleCheckIcon
-                className="size-3 text-success"
+                className="size-4 text-success"
                 aria-hidden="true"
               />
               Solved previously

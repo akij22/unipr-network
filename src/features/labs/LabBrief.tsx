@@ -188,7 +188,7 @@ export function LabBrief({
           <div className="grid min-w-0 gap-1">
             {isChallenge ? (
               <span className="inline-flex flex-wrap items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
-                <WrenchIcon className="size-3.5" aria-hidden="true" />
+                <WrenchIcon className="size-4" aria-hidden="true" />
                 <span>Challenge</span>
                 <Badge variant="default" className="normal-case tracking-normal">
                   {formatDifficulty(lab.difficulty)}
@@ -198,7 +198,7 @@ export function LabBrief({
                     variant="success"
                     className="normal-case tracking-normal"
                   >
-                    <CircleCheckIcon className="size-3" aria-hidden="true" />
+                    <CircleCheckIcon className="size-4" aria-hidden="true" />
                     Solved
                   </Badge>
                 )}
@@ -208,7 +208,7 @@ export function LabBrief({
                     className="normal-case tracking-normal text-foreground"
                   >
                     <CircleCheckIcon
-                      className="size-3 text-success"
+                      className="size-4 text-success"
                       aria-hidden="true"
                     />
                     Solved previously
@@ -217,7 +217,7 @@ export function LabBrief({
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-primary">
-                <BookOpenIcon className="size-3.5" aria-hidden="true" />
+                <BookOpenIcon className="size-4" aria-hidden="true" />
                 <span>Preset</span>
               </span>
             )}

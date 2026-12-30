@@ -4,6 +4,7 @@ import {
   BookOpenIcon,
   CableIcon,
   CircleCheckIcon,
+  CircleHelpIcon,
   FlaskConicalIcon,
   FolderOpenIcon,
   HistoryIcon,
@@ -48,6 +49,13 @@ function BrandMark() {
 
 type MenuId = "file" | "topology" | "simulation" | "help";
 
+const MENU_ICONS = {
+  file: FolderOpenIcon,
+  topology: NetworkIcon,
+  simulation: FlaskConicalIcon,
+  help: CircleHelpIcon,
+};
+
 const MENU_LABELS: Record<MenuId, string> = {
   file: "File",
   topology: "Topology",
@@ -91,39 +99,45 @@ export function WorkspaceMenu({
     trigger(id)?.focus({ preventScroll: true });
     void action();
   };
-  const menu = (id: MenuId, items: ReactNode) => (
-    <div
-      className="topbar-menu"
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-          setOpenMenu((current) => (current === id ? null : current));
-      }}
-    >
-      <button
-        type="button"
-        className="topbar-trigger"
-        data-menu={id}
-        aria-expanded={openMenu === id}
-        aria-controls={`topbar-${id}`}
-        onKeyDown={event => {
-          // WebKit can skip native buttons when tabbing into a disclosure.
-          if (openMenu !== id || event.key !== "Tab" || event.shiftKey) return;
-          const first = event.currentTarget.nextElementSibling
-            ?.querySelector<HTMLButtonElement>("button:enabled");
-          if (first) {
-            event.preventDefault();
-            first.focus();
-          }
+  const menu = (id: MenuId, items: ReactNode) => {
+    const Icon = MENU_ICONS[id];
+    return (
+      <div
+        className="topbar-menu"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+            setOpenMenu((current) => (current === id ? null : current));
         }}
-        onClick={() => setOpenMenu(openMenu === id ? null : id)}
       >
-        {MENU_LABELS[id]}
-      </button>
-      <div id={`topbar-${id}`} className="topbar-popover" role="group" aria-label={MENU_LABELS[id]} hidden={openMenu !== id}>
-        {items}
+        <button
+          type="button"
+          className="topbar-trigger"
+          data-menu={id}
+          aria-label={MENU_LABELS[id]}
+          title={MENU_LABELS[id]}
+          aria-expanded={openMenu === id}
+          aria-controls={`topbar-${id}`}
+          onKeyDown={event => {
+            // WebKit can skip native buttons when tabbing into a disclosure.
+            if (openMenu !== id || event.key !== "Tab" || event.shiftKey) return;
+            const first = event.currentTarget.nextElementSibling
+              ?.querySelector<HTMLButtonElement>("button:enabled");
+            if (first) {
+              event.preventDefault();
+              first.focus();
+            }
+          }}
+          onClick={() => setOpenMenu(openMenu === id ? null : id)}
+        >
+          <Icon className="topbar-menu-icon" size={16} aria-hidden="true" />
+          <span>{MENU_LABELS[id]}</span>
+        </button>
+        <div id={`topbar-${id}`} className="topbar-popover" role="group" aria-label={MENU_LABELS[id]} hidden={openMenu !== id}>
+          {items}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
   const devices = state.document.network.devices.length;
   const links = state.document.network.links.length;
   const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
@@ -219,7 +233,7 @@ export function WorkspaceMenu({
                 : " (Checking)"
               : solvedLabel
                 ? ` (${solvedLabel})`
-                : ""
+                : " (In progress)"
             : "";
           return (
             <Button
@@ -259,7 +273,7 @@ export function WorkspaceMenu({
                 <BookOpenIcon size={16} aria-hidden="true" />
               )}
               <span className="topbar-lab-label">{state.lab.title}</span>
-              {solvedLabel && (
+              {isChallenge && (
                 <Badge
                   variant={solvedNow ? "success" : "default"}
                   className={
@@ -268,7 +282,8 @@ export function WorkspaceMenu({
                       : "topbar-lab-status text-foreground"
                   }
                 >
-                  Solved{solvedPreviously && <span className="lab-previous-label"> previously</span>}
+                  {solvedLabel ? "Solved" : state.checking ? "Checking" : "In progress"}
+                  {solvedPreviously && <span className="lab-previous-label"> previously</span>}
                 </Badge>
               )}
             </Button>
