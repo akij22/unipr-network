@@ -83,3 +83,15 @@ _Avoid_: Example, template, demo
 **Challenge**:
 A Lab topology containing one or more intentional configuration or cabling faults paired with a verifiable objective for the learner to repair.
 _Avoid_: Quiz, exercise, puzzle, troubleshoot mode
+
+**Lab brief**:
+The panel that describes the active Lab. A Preset suggests experiments. A Challenge presents the objective, hints, explanation and **Check solution** action.
+
+**Challenge attempt**:
+The learner’s work from opening or resetting a Challenge until they reset the Lab or leave it. Editing the network and using **Reset network** keep the same attempt.
+
+**Solved**:
+The current Challenge configuration passed **Check solution**. Running a ping or revealing the explanation alone cannot earn this status.
+
+**Solved previously**:
+The browser remembers a successful check for this Challenge, but the current configuration has no confirmed pass. See [ADR 0003](docs/adr/0003-lab-library-and-challenge-verification.md).
