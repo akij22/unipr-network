@@ -52,7 +52,7 @@ type MenuId = "file" | "topology" | "simulation" | "help";
 const MENU_ICONS = {
   file: FolderOpenIcon,
   topology: NetworkIcon,
-  simulation: FlaskConicalIcon,
+  simulation: SendHorizontalIcon,
   help: CircleHelpIcon,
 };
 
@@ -282,8 +282,22 @@ export function WorkspaceMenu({
                       : "topbar-lab-status text-foreground"
                   }
                 >
-                  {solvedLabel ? "Solved" : state.checking ? "Checking" : "In progress"}
-                  {solvedPreviously && <span className="lab-previous-label"> previously</span>}
+                  {solvedNow ? (
+                    "Solved"
+                  ) : solvedPreviously ? (
+                    <>
+                      <span className="lab-previous-short" aria-hidden="true">
+                        Prev. solved
+                      </span>
+                      <span className="lab-previous-full">
+                        Solved previously
+                      </span>
+                    </>
+                  ) : state.checking ? (
+                    "Checking"
+                  ) : (
+                    "In progress"
+                  )}
                 </Badge>
               )}
             </Button>

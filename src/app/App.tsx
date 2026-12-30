@@ -404,6 +404,10 @@ export function App({ controller, renderActions }: {
                 explanationRevealed={state.explanationRevealed}
                 onRevealNextHint={() => void controller.dispatch({ type: "lab.hint" })}
                 onRevealExplanation={() => void controller.dispatch({ type: "lab.explain" })}
+                onOpenLibrary={() => actions.openLabs("menu")}
+                onOpenNextChallenge={(id) =>
+                  void controller.dispatch({ type: "lab.open", id, discardChanges: true })
+                }
                 onClose={() => {
                   setLabBriefOpen(false);
                   restoreLabTriggerFocus();

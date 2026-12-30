@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 const seenKey = "unipr.workspace-tour.v1";
 const lessons = [
-  ["Add two hosts", "Choose Topology → Add device → Host twice, or select Host twice in the left toolbar on wide screens. Drag them apart to make room for a cable."],
+  ["Add two hosts", "Choose Topology → Add device → Host twice, or select Host twice in the left toolbar on wide screens. Drag them apart to make room for a cable, or open Lab Library to start from a guided preset or challenge."],
   ["Connect their ports", "Tap the orange dot on one host, then the dot on the other. A cable joins their Ethernet ports. For precise control, use Topology → Connect ports."],
   ["Give each host an address", "Select each host and choose Manual. Enter 10.0.0.1 on the first and 10.0.0.2 on the second. Use prefix 24 on both. They share a subnet, so leave the gateway blank."],
   ["Follow a ping", "Choose Simulation → Send a packet. Send a ping from the first host to 10.0.0.2. Use Next step to see how ARP finds the other host’s MAC address before ICMP tests reachability."],
