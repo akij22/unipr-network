@@ -13,6 +13,11 @@ export const additionalPresets: readonly Lab[] = [
     title: "Two Subnets with a Router",
     summary: "See why a host sends packets for another subnet to its gateway.",
     tags: ["ARP", "IPv4", "ICMP"],
+    suggestedOperation: {
+      kind: "ping",
+      sourceId: "host-1",
+      destination: "192.168.2.10",
+    },
     steps: [
       "Start a ping from Host 1 (192.168.1.10) to Host 2 at 192.168.2.10.",
       "Step through the first ARP request. Host 1 asks for the MAC address of its gateway, 192.168.1.1, because Host 2 is outside its /24 subnet.",
@@ -30,6 +35,11 @@ export const additionalPresets: readonly Lab[] = [
     title: "Multi-Router Transit (/31 Static Routing)",
     summary: "Follow a round trip over a point-to-point link where both /31 addresses are usable.",
     tags: ["IPv4", "Static routing", "ICMP"],
+    suggestedOperation: {
+      kind: "ping",
+      sourceId: "host-1",
+      destination: "192.168.2.10",
+    },
     steps: [
       "Start a ping from Host 1 (192.168.1.10) to Host 2 at 192.168.2.10.",
       "Watch Router 1 select its static route to 192.168.2.0/24 via 10.0.0.1. Router 2 then forwards the Echo Request to Host 2.",
@@ -52,6 +62,10 @@ export const additionalPresets: readonly Lab[] = [
     title: "Automatic Addressing (DHCP DORA)",
     summary: "Watch a host acquire its first IPv4 address from a router over DHCP.",
     tags: ["DHCP", "UDP", "IPv4"],
+    suggestedOperation: {
+      kind: "dhcp",
+      hostId: "host-1",
+    },
     steps: [
       "Select Host 1. Under Services, choose Request network configuration to start DHCP.",
       "Step through Discover, Offer, Request and ACK. Host 1 broadcasts from 0.0.0.0 to 255.255.255.255 before it has an address.",
@@ -92,6 +106,11 @@ export const additionalPresets: readonly Lab[] = [
     title: "NAT / ICMP PAT Boundary",
     summary: "See how a router uses an ICMP Echo identifier to deliver a reply to a private address.",
     tags: ["NAT", "ICMP", "IPv4"],
+    suggestedOperation: {
+      kind: "ping",
+      sourceId: "host-1",
+      destination: "203.0.113.10",
+    },
     steps: [
       "Start a ping from Host 1 (192.168.1.10) to Host 2 at 203.0.113.10.",
       "At Router 1, compare the Echo Request before and after translation. Its source becomes 203.0.113.1. Check the inside and outside ICMP identifiers in the router’s PAT binding.",
@@ -121,6 +140,11 @@ export const additionalPresets: readonly Lab[] = [
     title: "Routing Loop (TTL Expiry)",
     summary: "Trace a deliberate routing loop and discover how TTL stops a packet from circulating forever.",
     tags: ["IPv4", "Static routing", "ICMP"],
+    suggestedOperation: {
+      kind: "ping",
+      sourceId: "host-1",
+      destination: "198.51.100.10",
+    },
     steps: [
       "Start a ping from Host 1 (192.168.1.10) to 198.51.100.10. This ping is meant to fail.",
       "Both routers point to each other for 198.51.100.0/24. Watch the Echo Request bounce between 10.0.0.0 and 10.0.0.1 as each hop subtracts one from TTL.",

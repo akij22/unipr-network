@@ -315,10 +315,48 @@ export function PingComposer({ controller, initiallyOpen = false, onClose }: {
 
           {!hosts.length && (
             <Alert variant="info">
-              <InfoIcon aria-hidden="true" />
-              <AlertDescription>
-                Add at least one host to the canvas to send a packet.
-              </AlertDescription>
+              <div className="unipr-alert-body">
+                <InfoIcon aria-hidden="true" />
+                <AlertDescription>
+                  Add at least one host to the canvas to send a packet, or load a working lab.
+                </AlertDescription>
+              </div>
+              <AlertAction>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    className="ping-inline-action"
+                    disabled={s.busy}
+                    onClick={async () => {
+                      await controller.dispatch({
+                        type: "lab.open",
+                        id: "switched-lan",
+                        discardChanges: s.document.network.devices.length === 0,
+                      });
+                      if (!controller.getSnapshot().issue) {
+                        submittedRef.current = true;
+                        requestClose();
+                      }
+                    }}
+                  >
+                    Try Switched LAN
+                  </button>
+                  <button
+                    type="button"
+                    className="ping-inline-action"
+                    disabled={s.busy}
+                    onClick={async () => {
+                      await controller.dispatch({ type: "device.add", kind: "host" });
+                      if (!controller.getSnapshot().issue) {
+                        submittedRef.current = true;
+                        requestClose();
+                      }
+                    }}
+                  >
+                    Add a host
+                  </button>
+                </div>
+              </AlertAction>
             </Alert>
           )}
 

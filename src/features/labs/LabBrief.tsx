@@ -12,6 +12,7 @@ import {
   Maximize2Icon,
   Minimize2Icon,
   OctagonXIcon,
+  PlayIcon,
   RotateCcwIcon,
   TriangleAlertIcon,
   WrenchIcon,
@@ -212,6 +213,13 @@ export function LabBrief({
   if (!lab) return null;
 
   const isChallenge = lab.kind === "challenge";
+  const suggestedOperation = !isChallenge ? lab.suggestedOperation : undefined;
+  const canStartSuggested =
+    suggestedOperation !== undefined &&
+    !s.busy &&
+    s.runtimeReady &&
+    s.projection.status !== "active" &&
+    s.projection.cursor === s.projection.frontier;
   const challenges = labs.filter((item) => item.kind === "challenge");
   const challengeIndex = isChallenge
     ? challenges.findIndex((item) => item.id === lab.id)
@@ -501,7 +509,7 @@ export function LabBrief({
 
         <footer
           className={
-            isChallenge
+            isChallenge || suggestedOperation
               ? "lab-brief-footer flex flex-wrap items-center justify-between gap-2 border-t border-border bg-surface px-4 py-2"
               : "lab-brief-footer flex items-center justify-end gap-2 border-t border-border bg-surface px-4 py-2"
           }
@@ -517,6 +525,36 @@ export function LabBrief({
             <RotateCcwIcon className="size-4" aria-hidden="true" />
             <span>Reset lab</span>
           </Button>
+          {suggestedOperation && (
+            <Button
+              type="button"
+              variant="default"
+              className="min-h-11"
+              disabled={!canStartSuggested}
+              onClick={async () => {
+                const previous = controller.getSnapshot().projection.operationId;
+                await controller.dispatch({
+                  type: "simulation.start",
+                  operation: suggestedOperation,
+                });
+                const current = controller.getSnapshot();
+                if (current.runtimeReady && current.projection.operationId !== previous) {
+                  requestAnimationFrame(() => {
+                    document
+                      .querySelector<HTMLButtonElement>('[aria-label="Next step"]')
+                      ?.focus({ preventScroll: true });
+                  });
+                }
+              }}
+            >
+              <PlayIcon className="size-4" aria-hidden="true" />
+              <span>
+                {suggestedOperation.kind === "dhcp"
+                  ? "Request DHCP lease"
+                  : "Run suggested ping"}
+              </span>
+            </Button>
+          )}
           {isChallenge && (
             <Button
               type="button"

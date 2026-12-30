@@ -8,6 +8,7 @@ const UI_TSX_FILES = [
   "src/features/labs/LabLibrary.tsx",
   "src/features/labs/LabBrief.tsx",
   "src/features/labs/LabProgressNotice.tsx",
+  "src/features/onboarding/EmptyCanvasStarter.tsx",
   "src/app/App.tsx",
 ];
 
