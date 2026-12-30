@@ -228,3 +228,15 @@ it("accepts a source-specific PAT rule", async () => {
     router(n).nat!.sourceNetworks = [{ ip: "192.168.1.10", prefix: 32 }];
   })).toMatchObject({ kind: "solved" });
 });
+
+it("reports a failed return path after DHCP succeeds and the destination answers", async () => {
+  const { check } = await open("broken-dhcp-configuration");
+  const result = await check((network) => {
+    router(network).dhcpScopes[0].gateway = "192.168.1.1";
+    host(network, "host-2").addressing = { mode: "manual", gateway: null };
+  });
+  expect(result).toMatchObject({
+    kind: "protocol", message: expect.stringMatching(/return path/i),
+  });
+  expect(result?.message).not.toContain("gateway in the lease");
+});

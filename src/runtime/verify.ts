@@ -1,10 +1,29 @@
 import { validateConfiguration } from "../domain/configuration";
 import { connectedEndpoints } from "../domain/topology";
 import { createSimulator } from "../simulation/engine";
-import type { Operation } from "../simulation/types";
+import type { NetworkState, Operation } from "../simulation/types";
 import type { CheckResult, VerificationCommand } from "./messages";
 
 const structural = (message: string): CheckResult => ({ kind: "structural", message });
+
+function pingFailure(
+  verification: VerificationCommand["verification"],
+  state: NetworkState,
+  answered: boolean,
+  bindingId: string | undefined,
+): string {
+  if (verification.kind === "pat-ping" && !bindingId)
+    return "No ICMP PAT binding was created. Check the router’s interfaces and source range.";
+  if (answered) return "The destination answered. Check the return path.";
+  if (verification.kind === "dhcp-ping") {
+    const lease = state.dhcpClients[verification.sourceId];
+    if (lease?.gateway && state.problem?.code === "ARP_NO_REPLY" &&
+        state.problem.params.ip === lease.gateway)
+      return "A lease was assigned, but its gateway did not answer ARP. Check the gateway in the lease.";
+    return "A lease was assigned, but the ping failed.";
+  }
+  return `Ping to ${verification.destination} failed.`;
+}
 
 export async function verifyChallenge(
   { network, verification }: VerificationCommand,
@@ -114,13 +133,9 @@ export async function verifyChallenge(
         }
       }
       if (event.kind === "operation.failed") {
-        let message = `Ping to ${destination} failed.`;
-        if (operation.kind === "dhcp") message = "The DHCP request failed.";
-        else if (verification.kind === "dhcp-ping")
-          message = "A lease was assigned, but the ping failed. Check the gateway in the lease.";
-        else if (verification.kind === "pat-ping" && !bindingId)
-          message = "No ICMP PAT binding was created. Check the router’s interfaces and source range.";
-        else if (answered) message = "The destination answered. Check the return path.";
+        const message = operation.kind === "dhcp"
+          ? "The DHCP request failed."
+          : pingFailure(verification, state, answered, bindingId);
         return { kind: "protocol", message, problem: state.problem ?? undefined };
       }
       if (event.kind === "operation.completed") {
