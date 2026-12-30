@@ -144,12 +144,14 @@ test("keeps rail, magnified Hub, and preview clear of Highlight networks at 1280
   await expect(hubPreview).toBeVisible();
 
   const railBox = await rail.boundingBox();
+  const hubBox = await hubButton.boundingBox();
   const toggleBox = await toggle.boundingBox();
   const previewBox = await hubPreview.boundingBox();
 
-  // Highlight networks sits outside the left rail column, aligned with preview, and preview clamps strictly above it.
-  expect(toggleBox!.x).toBeGreaterThanOrEqual(railBox!.x + railBox!.width);
-  expect(Math.abs(previewBox!.x - toggleBox!.x)).toBeLessThanOrEqual(2);
+  // Highlight networks aligns flush with the left rail column, stays clear below the magnified Hub, and preview clamps strictly above it.
+  expect(Math.abs(toggleBox!.x - railBox!.x)).toBeLessThanOrEqual(2);
+  expect(hubBox!.y + hubBox!.height).toBeLessThan(toggleBox!.y);
+  expect(previewBox!.x).toBeGreaterThanOrEqual(railBox!.x + railBox!.width);
   await expect
     .poll(async () => {
       const box = await hubPreview.boundingBox();

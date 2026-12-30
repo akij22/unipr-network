@@ -50,7 +50,7 @@ function matchesFocusVisible(el: HTMLElement): boolean {
 
 function isWorkspaceTourOpen(): boolean {
   if (typeof document === "undefined") return false;
-  return document.querySelector(".workspace-tour") !== null;
+  return document.querySelector('.workspace-tour:not([data-state="closing"])') !== null;
 }
 
 function getPreviewBottomLimit(): number {

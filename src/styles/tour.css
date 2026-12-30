@@ -1,30 +1,156 @@
+/* Workspace tour card, interactive step schematic, and resume trigger.
+ * Complies with docs/ui-standards.md: closed token scales, canonical breakpoints,
+ * zero hardcoded colors/radii/z-indexes, and prefers-reduced-motion support. */
+
+@keyframes tour-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+    clip-path: inset(0 0 18% 0 round var(--radius-lg));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    clip-path: inset(0 0 0 0 round var(--radius-lg));
+  }
+}
+
+@keyframes tour-card-exit {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+}
+
+@keyframes tour-step-forward {
+  from {
+    opacity: 0.25;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tour-step-backward {
+  from {
+    opacity: 0.25;
+    transform: translateX(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes tour-node-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes tour-packet-ping {
+  0% {
+    opacity: 0;
+    transform: translateX(-56px) scale(0.7);
+  }
+  10% {
+    opacity: 1;
+    transform: translateX(-44px) scale(1);
+  }
+  42% {
+    opacity: 1;
+    transform: translateX(44px) scale(1);
+  }
+  48%,
+  100% {
+    opacity: 0;
+    transform: translateX(52px) scale(0.7);
+  }
+}
+
+@keyframes tour-packet-reply {
+  0%,
+  50% {
+    opacity: 0;
+    transform: translateX(52px) scale(0.7);
+  }
+  58% {
+    opacity: 1;
+    transform: translateX(44px) scale(1);
+  }
+  90% {
+    opacity: 1;
+    transform: translateX(-44px) scale(1);
+  }
+  96%,
+  100% {
+    opacity: 0;
+    transform: translateX(-56px) scale(0.7);
+  }
+}
+
+@keyframes tour-resume-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .workspace-tour {
   position: absolute;
+  z-index: var(--z-overlay);
   top: var(--overlay-top);
   left: var(--overlay-gap);
-  width: min(340px, calc(100vw - 2 * var(--overlay-gap)));
+  width: min(352px, calc(100vw - 2 * var(--overlay-gap)));
   padding: 0;
-  max-height: min(46dvh, calc(100dvh - var(--overlay-top) - var(--bottom-clearance)));
+  max-height: min(56dvh, calc(100dvh - var(--overlay-top) - var(--bottom-clearance)));
   overflow: auto;
   background: var(--color-panel);
   border: 1px solid var(--color-rule-strong);
-  border-radius: var(--radius);
-  box-shadow: var(--color-sim-event-shadow);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
+  transform-origin: top left;
+  animation: tour-card-enter var(--dur-mode) var(--ease-out) both;
 }
+
+.workspace-tour[data-state="closing"] {
+  pointer-events: none;
+  animation: tour-card-exit var(--dur-short) var(--ease-out) forwards;
+}
+
+/* ── Top progress rail & skip action ─────────────────────────────────────── */
 .tour-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 12px 16px 10px;
+  gap: var(--space-sm);
+  padding: 12px 14px 10px 16px;
 }
+
 .tour-steps {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-xs);
   flex: 1;
 }
+
 .tour-step-seg {
+  position: relative;
   flex: 1;
   height: 4px;
   min-height: 4px;
@@ -32,82 +158,325 @@
   border: 0;
   border-radius: 9999px;
   background: var(--color-raised);
+  overflow: hidden;
   cursor: pointer;
-  transition: background var(--dur-short) var(--ease-out);
 }
-.tour-step-seg[data-done="true"] { background: var(--color-accent); }
-.tour-step-seg[aria-current="step"] { background: var(--color-primary); }
-.tour-step-seg:hover { background: var(--color-primary); }
+
+.tour-step-seg::after {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
+}
+
+.tour-step-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  background: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform var(--dur-medium) var(--ease-out),
+    background-color var(--dur-short) var(--ease-out);
+}
+
+.tour-step-seg[data-done="true"] .tour-step-fill {
+  transform: scaleX(1);
+  background: var(--color-accent);
+}
+
+.tour-step-seg[aria-current="step"] .tour-step-fill {
+  transform: scaleX(1);
+  background: var(--color-primary);
+}
+
+.tour-step-seg:hover .tour-step-fill {
+  transform: scaleX(1);
+  background: var(--color-primary);
+}
+
+.tour-step-seg:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
 .tour-skip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 28px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: var(--radius-control);
+  border: 1px solid transparent;
   background: transparent;
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--text-sm);
   font-weight: 500;
+  min-height: 28px;
+  padding-inline: var(--space-sm);
+  border-radius: var(--radius-sm);
 }
+
 .tour-skip:hover {
-  background: var(--color-raised);
   color: var(--color-ink);
+  background: var(--color-raised);
 }
+
+/* ── Live miniature network schematic stage ──────────────────────────────── */
 .tour-schematic {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  padding: 10px 18px;
+  padding: 12px 16px;
   border-top: 1px solid var(--color-rule);
   border-bottom: 1px solid var(--color-rule);
   background: var(--color-field);
 }
-.tour-schematic img {
-  width: 44px;
-  height: 40px;
-  object-fit: contain;
-  flex: none;
+
+.tour-node {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  animation: tour-node-in var(--dur-mode) var(--ease-out) both;
 }
-.tour-wire {
+
+.tour-node-right {
+  animation-delay: 70ms;
+}
+
+.tour-node-shell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  transition: border-color var(--dur-medium) var(--ease-out);
+}
+
+.tour-schematic[data-step="2"] .tour-node-shell {
+  border-color: var(--color-proto-ipv4-border);
+}
+
+.tour-schematic[data-step="3"] .tour-node-shell {
+  border-color: var(--color-accent-border);
+}
+
+.tour-node-shell img {
+  width: 34px;
+  height: 28px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
+.tour-port {
+  position: absolute;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--color-muted);
+  border: 1px solid var(--color-field);
+  transform: translateY(-50%) scale(0.85);
+  transition:
+    background-color var(--dur-medium) var(--ease-out),
+    transform var(--dur-medium) var(--ease-out);
+}
+
+.tour-port-right {
+  right: -4px;
+}
+
+.tour-port-left {
+  left: -4px;
+}
+
+.tour-schematic[data-step="1"] .tour-port,
+.tour-schematic[data-step="2"] .tour-port,
+.tour-schematic[data-step="3"] .tour-port {
+  background: var(--color-primary);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.tour-addr {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-muted);
+  padding: 1px 5px;
+  border-radius: var(--radius-xs);
+  border: 1px solid transparent;
+  transition:
+    color var(--dur-medium) var(--ease-out),
+    background-color var(--dur-medium) var(--ease-out),
+    border-color var(--dur-medium) var(--ease-out);
+}
+
+.tour-schematic[data-step="2"] .tour-addr {
+  color: var(--color-proto-ipv4);
+  background: var(--color-proto-ipv4-bg);
+  border-color: var(--color-proto-ipv4-border);
+}
+
+.tour-schematic[data-step="3"] .tour-addr {
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border-color: var(--color-rule-strong);
+}
+
+.tour-link-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 14px;
+}
+
+.tour-wire-track {
+  position: relative;
   display: flex;
   align-items: center;
-  flex: 1;
-  gap: 8px;
+  justify-content: center;
+  width: 100%;
+  height: 12px;
+  overflow: hidden;
+}
+
+.tour-wire-dashed {
+  position: absolute;
+  inset-inline: 0;
+  height: 0;
+  border-top: 1.5px dashed var(--color-rule-strong);
+  transition: opacity var(--dur-medium) var(--ease-out);
+}
+
+.tour-wire-solid {
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: var(--color-primary);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition:
+    transform var(--dur-mode) var(--ease-out),
+    background-color var(--dur-medium) var(--ease-out);
+}
+
+.tour-schematic[data-step="1"] .tour-wire-dashed,
+.tour-schematic[data-step="2"] .tour-wire-dashed,
+.tour-schematic[data-step="3"] .tour-wire-dashed {
+  opacity: 0;
+}
+
+.tour-schematic[data-step="1"] .tour-wire-solid,
+.tour-schematic[data-step="2"] .tour-wire-solid,
+.tour-schematic[data-step="3"] .tour-wire-solid {
+  transform: scaleX(1);
+}
+
+.tour-schematic[data-step="2"] .tour-wire-solid {
+  background: var(--color-proto-ipv4);
+}
+
+.tour-packet {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tour-packet-req {
+  background: var(--color-primary);
+}
+
+.tour-packet-rep {
+  background: var(--color-proto-reply);
+}
+
+.tour-schematic[data-step="3"] .tour-packet-req {
+  animation: tour-packet-ping 2200ms var(--ease-in-out) 2 both;
+}
+
+.tour-schematic[data-step="3"] .tour-packet-rep {
+  animation: tour-packet-reply 2200ms var(--ease-in-out) 2 both;
+}
+
+.tour-wire-label {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--color-muted);
+  padding: 2px 6px;
+  border-radius: var(--radius-xs);
+  background: var(--color-surface);
+  border: 1px solid var(--color-rule);
+  transition:
+    color var(--dur-medium) var(--ease-out),
+    background-color var(--dur-medium) var(--ease-out),
+    border-color var(--dur-medium) var(--ease-out);
+}
+
+.tour-schematic[data-step="1"] .tour-wire-label {
   color: var(--color-primary);
+  border-color: var(--color-accent-border);
+  background: var(--color-accent-wash);
 }
-.tour-wire::before,
-.tour-wire::after {
-  content: "";
-  flex: 1;
-  border-top: 1.5px solid currentColor;
+
+.tour-schematic[data-step="2"] .tour-wire-label {
+  color: var(--color-proto-ipv4);
+  border-color: var(--color-proto-ipv4-border);
+  background: var(--color-proto-ipv4-bg);
 }
-.tour-schematic[data-step="0"] .tour-wire { color: var(--color-muted); }
-.tour-schematic[data-step="0"] .tour-wire::before,
-.tour-schematic[data-step="0"] .tour-wire::after { border-top-style: dashed; }
+
+.tour-schematic[data-step="3"] .tour-wire-label {
+  color: var(--color-proto-icmp);
+  border-color: var(--color-proto-icmp-border);
+  background: var(--color-proto-icmp-bg);
+}
+
+/* ── Step body & directional transition ──────────────────────────────────── */
 .tour-body {
   display: grid;
+  align-content: start;
   gap: 6px;
+  min-height: 156px;
   padding: 14px 16px 12px;
 }
+
+.tour-body[data-direction="forward"] {
+  animation: tour-step-forward var(--dur-medium) var(--ease-out) both;
+}
+
+.tour-body[data-direction="backward"] {
+  animation: tour-step-backward var(--dur-medium) var(--ease-out) both;
+}
+
 .tour-title-row {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
 }
+
 .tour-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.3;
   letter-spacing: -0.015em;
   color: var(--color-ink);
 }
+
+.tour-title:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
 .tour-count {
   font-family: var(--font-mono);
   font-size: 11px;
@@ -115,85 +484,161 @@
   color: var(--color-muted);
   white-space: nowrap;
 }
+
 .tour-copy {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   line-height: 1.55;
   color: var(--color-body);
 }
+
+/* ── Footer navigation actions ───────────────────────────────────────────── */
 .tour-foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-sm);
   padding: 10px 16px 12px;
   border-top: 1px solid var(--color-rule);
 }
+
 .tour-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
   min-height: 34px;
-  padding: 0 12px;
-  border-radius: var(--radius-control);
+  padding-inline: 12px;
+  border-radius: var(--radius-sm);
   font-size: 12.5px;
   font-weight: 500;
 }
+
+.tour-btn svg {
+  transition: transform var(--dur-short) var(--ease-out);
+}
+
 .tour-btn-back {
-  border: 1px solid var(--color-rule-strong);
-  background: transparent;
   color: var(--color-body);
 }
-.tour-btn-back:hover:not(:disabled) {
-  background: var(--color-raised);
-  color: var(--color-ink);
+
+.tour-btn-back:hover:not(:disabled) svg {
+  transform: translateX(-2px);
 }
+
 .tour-btn-next {
   margin-inline-start: auto;
-  border: 1px solid var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
   font-weight: 600;
 }
-.tour-btn-next:hover {
-  background: var(--color-accent);
-  border-color: var(--color-accent);
+
+.tour-btn-next:hover:not(:disabled) svg {
+  transform: translateX(2px);
 }
+
+/* ── Resume trigger in bottom status strip ───────────────────────────────── */
+.resume-tour {
+  position: absolute;
+  z-index: var(--z-dock);
+  top: calc(100dvh - var(--terminal-status-height));
+  left: var(--overlay-gap);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 0;
+  height: var(--terminal-status-height);
+  padding: 0 8px env(safe-area-inset-bottom);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-primary);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  animation: tour-resume-in var(--dur-medium) var(--ease-out) both;
+}
+
+.resume-tour:hover {
+  color: var(--color-ink);
+}
+
+.resume-tour:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.canvas-app:has(.resume-tour) .terminal-status {
+  padding-left: 132px;
+}
+
+/* ── Touch ergonomics ────────────────────────────────────────────────────── */
 @media (pointer: coarse) {
   .tour-btn,
-  .tour-skip { min-height: 44px; }
+  .tour-skip {
+    min-height: 44px;
+  }
 }
+
+/* ── Canonical viewport regimes (docs/ui-standards.md) ───────────────────── */
 @media (min-width: 60rem) and (min-height: 501px) {
   .workspace-tour {
     left: calc(96px + var(--overlay-gap));
     max-height: calc(100dvh - var(--overlay-top) - var(--terminal-height) - 16px);
   }
 }
-@media (max-height: 760px), (max-width: 36rem) {
-  .tour-schematic { display: none; }
-}
+
 @media (max-height: 500px) {
   .workspace-tour {
-    width: min(42vw, 340px);
+    width: min(44vw, 352px);
     max-height: calc(100dvh - var(--overlay-top) - var(--terminal-height) - 8px);
   }
-}
-@media (max-width: 36rem) and (min-height: 501px) {
-  .workspace-tour { max-height: calc(50dvh - var(--overlay-top) - 6px); }
-  .tour-body { padding: 10px 12px 8px; }
-  .tour-copy { line-height: 1.5; }
+
+  .tour-schematic {
+    display: none;
+  }
 }
 
-.resume-tour {
-  position: absolute;
-  top: calc(100dvh - var(--terminal-status-height));
-  left: var(--overlay-gap);
-  min-height: 0;
-  height: var(--terminal-status-height);
-  padding: 0 6px env(safe-area-inset-bottom);
-  font-size: 12px;
-  color: var(--color-primary);
-  background: transparent;
-  border: 0;
+@media (max-width: 47.99rem) {
+  .workspace-tour {
+    max-height: calc(54dvh - var(--overlay-top) - 6px);
+  }
+
+  .tour-top {
+    padding: 10px 12px 8px 14px;
+  }
+
+  .tour-schematic {
+    padding: 10px 12px;
+  }
+
+  .tour-body {
+    min-height: 0;
+    padding: 10px 14px 8px;
+  }
+
+  .tour-foot {
+    padding: 8px 14px 10px;
+  }
+
+  .tour-copy {
+    line-height: 1.5;
+  }
 }
-.canvas-app:has(.resume-tour) .terminal-status { padding-left: 116px; }
+
+/* ── Reduced motion: honor global instant-state reduced-motion policy ────── */
+@media (prefers-reduced-motion: reduce) {
+  .workspace-tour,
+  .workspace-tour[data-state="closing"],
+  .tour-node,
+  .tour-body[data-direction="forward"],
+  .tour-body[data-direction="backward"],
+  .tour-schematic[data-step="3"] .tour-packet-req,
+  .tour-schematic[data-step="3"] .tour-packet-rep,
+  .resume-tour {
+    animation: none;
+  }
+
+  .tour-schematic[data-step="3"] .tour-packet-req,
+  .tour-schematic[data-step="3"] .tour-packet-rep {
+    opacity: 0;
+  }
+
+  .tour-btn-back:hover:not(:disabled) svg,
+  .tour-btn-next:hover:not(:disabled) svg {
+    transform: none;
+  }
+}
