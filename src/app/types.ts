@@ -19,6 +19,8 @@ export type NetworkDocument = {
 };
 export type AppState = {
   lab: Lab | null;
+  revealedHints: number;
+  explanationRevealed: boolean;
   solvedChallengeIds: readonly string[];
   progressMemoryOnly: boolean;
   checking: boolean;

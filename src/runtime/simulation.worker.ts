@@ -1,13 +1,11 @@
 import { createSession } from "./session";
-import { openDatabase } from "../storage/database";
-import { createJournal, cleanupAbandonedJournals } from "../storage/journal";
+import { openWorkerJournal } from "../storage/worker-journal";
 import { fail, issue } from "../domain/types";
 import type { WorkerRequest, WorkerResponse } from "./messages";
 const scope = self as unknown as DedicatedWorkerGlobalScope;
-const ready = openDatabase().then(async (db) => {
-  await cleanupAbandonedJournals(db);
-  return createSession({ devices: [], links: [] }, 0, createJournal(db));
-});
+const ready = openWorkerJournal().then((journal) =>
+  createSession({ devices: [], links: [] }, 0, journal),
+);
 scope.onmessage = async (e: MessageEvent<WorkerRequest>) => {
   const request = e.data;
   const labId =

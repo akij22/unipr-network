@@ -40,6 +40,8 @@ export function createAppController(
     ...progress.snapshot(),
     document,
     lab: null,
+    revealedHints: 0,
+    explanationRevealed: false,
     checking: false,
     checkResult: null,
     projection: {
@@ -132,6 +134,8 @@ export function createAppController(
       return {
         document,
         lab,
+        revealedHints: 0,
+        explanationRevealed: false,
         viewEpoch: state.viewEpoch + 1,
         selection: null,
         connection: null,
@@ -242,6 +246,8 @@ export function createAppController(
               checkId = 0;
               set({
                 lab: null,
+                revealedHints: 0,
+                explanationRevealed: false,
                 checking: false,
                 checkResult: null,
                 document: {
@@ -271,6 +277,13 @@ export function createAppController(
           }
           return;
         }
+        case "lab.hint":
+          if (state.lab?.kind === "challenge" && state.revealedHints < state.lab.hints.length)
+            set({ revealedHints: state.revealedHints + 1 });
+          return;
+        case "lab.explain":
+          if (state.lab?.kind === "challenge") set({ explanationRevealed: true });
+          return;
         case "lab.check": {
           const { lab, projection, document } = state;
           if (

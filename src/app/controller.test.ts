@@ -800,3 +800,42 @@ it("does not overwrite progress corrupted after the lab opened", async () => {
     checkResult: { kind: "solved" },
   });
 });
+
+it("keeps challenge help through edits and network reset until the lab session ends", async () => {
+  const personal = emptyDocument();
+  const app = make({
+    list: async () => [],
+    load: async () => ok(personal),
+    save: async () => ok(personal.id),
+  });
+  const hidden = { revealedHints: 0, explanationRevealed: false };
+  const reveal = async () => {
+    await app.dispatch({ type: "lab.hint" });
+    await app.dispatch({ type: "lab.explain" });
+  };
+  await app.dispatch(openChallenge);
+  const lab = app.getSnapshot().lab;
+  if (lab?.kind !== "challenge") throw new Error("Expected challenge");
+  await reveal();
+  expect(app.getSnapshot()).toMatchObject({ revealedHints: 1, explanationRevealed: true });
+  for (const _ of lab.hints) await app.dispatch({ type: "lab.hint" });
+  await repair(app);
+  await app.dispatch({ type: "simulation.reset" });
+  expect(app.getSnapshot()).toMatchObject({
+    revealedHints: lab.hints.length, explanationRevealed: true,
+  });
+  await app.dispatch({ type: "lab.reset", discardChanges: true });
+  expect(app.getSnapshot()).toMatchObject(hidden);
+  await reveal();
+  await app.dispatch(openLan);
+  await reveal();
+  expect(app.getSnapshot()).toMatchObject(hidden);
+  await app.dispatch(openChallenge);
+  await reveal();
+  await app.dispatch({ type: "document.open", id: personal.id });
+  expect(app.getSnapshot()).toMatchObject({ ...hidden, lab: null });
+  await app.dispatch(openChallenge);
+  await reveal();
+  await app.dispatch({ type: "document.save", name: "My challenge" });
+  expect(app.getSnapshot()).toMatchObject({ ...hidden, lab: null });
+});
