@@ -24,3 +24,13 @@ For a cross-tab regression, keep a trace active in one tab while opening the sam
 5. Connect two hosts on the same subnet with empty caches. Step from the local ARP request to its transmission and then to the receiving host. Check that the badges, cable and packet fade smoothly between steps without moving the devices. Reverse the sequence, advance rapidly and reset during a transition. No previous highlight should remain after the transition settles. With reduced motion enabled, each step should appear immediately.
 
 Historical evidence for [cable editing and keyboard deletion](drag-connections.md) and [theme checks](india-theme.md) applies only to the recorded scopes. See the [device matrix](device-matrix.md) for missing coverage.
+
+## Lab Library journey, 2026-12-30
+
+On macOS 27.2.1, the [library](../../tests/e2e/labs.spec.ts), [challenge](../../tests/e2e/challenge.spec.ts) and [progress](../../tests/e2e/progress.spec.ts) specs passed all 51 cases at `eb1cb85`. Playwright 1.64.1 ran Chromium 156, WebKit 27.2 and Chromium with Pixel 7 touch emulation sequentially by invocation. The runner used an isolated Vite port (5298) for this checkout.
+
+The preset checks used keyboard, pointer and emulated touch at 1440×900, 390×844 and 844×390. At 390×844 the original sheet intercepted taps on Switch 1. The shorter scrollable brief now leaves the switch reachable. Escape returned focus to each library opener, and closing the brief returned focus to its top-bar control.
+
+The follow-up to `eb1cb85` reran the strengthened Missing Default Gateway journey on all three projects. All three passed. The inspector showed the same port addresses, peer ports and host gateways after cancelling and confirming the explanation. Editing Host 1’s gateway, checking the solution, resetting the lab and reloading retained the completion in the library.
+
+Both UI guardrail tests and all 178 Vitest tests passed. Typecheck and production build passed. Vite warned about a chunk over 500 kB and Playwright reported that FORCE_COLOR overrides NO_COLOR. No cases were skipped in the selected projects. Firefox was outside this run. Physical iPhone and Android touch and software keyboards remain unverified.

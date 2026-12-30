@@ -58,27 +58,44 @@ test("only an explicit check solves the repaired challenge at a historical step"
   await expect(slider).toHaveValue("2");
 });
 
-test("hints and explanation leave the fault intact until a learner repairs and saves progress", async ({ page, isMobile }) => {
+test("the learner inspects hints, repairs the unchanged fault and finds the solve after reload", async ({ page, isMobile }) => {
   await page.goto("/");
   await menuAction(page, "Labs");
   await page.getByRole("dialog").getByRole("button", { name: /Missing Default Gateway/ }).click();
   const brief = page.locator(".lab-brief");
   const check = brief.getByRole("button", { name: "Check solution" });
   await expect(check).toBeEnabled();
-  const topology = () => page.locator(".react-flow__node, .react-flow__edge").evaluateAll(
-    elements => elements.map(el => [el.getAttribute("data-id"), el.getAttribute("aria-label"), el.textContent]),
-  );
-  await expect(page.locator(".react-flow__node")).toHaveCount(3);
-  await expect(page.locator(".react-flow__edge")).toHaveCount(2);
-  const before = await topology();
+  const recall = page.getByRole("button", { name: /Lab brief: Missing Default Gateway/i });
+  const gateway = page.getByLabel("Default gateway", { exact: true });
+  const inspectTopology = async () => {
+    await expect(page.locator(".react-flow__node")).toHaveCount(3);
+    await expect(page.locator(".react-flow__edge")).toHaveCount(2);
+    const ports = page.locator(".port-card > summary");
+    const settings = [];
+    for (const name of ["Router 1", "Host 2", "Host 1"]) {
+      await selectDevice(page, name);
+      await expect(ports).toHaveCount(name === "Router 1" ? 2 : 1);
+      settings.push({
+        name,
+        // The inspector lists each port, IPv4 prefix and connected peer port.
+        interfaces: await ports.allTextContents(),
+        gateway: name === "Router 1" ? null : await gateway.inputValue(),
+      });
+    }
+    await recall.click();
+    await expect(brief).toBeVisible();
+    return settings;
+  };
+  const before = await inspectTopology();
   if (isMobile) await check.tap();
   else await check.click();
   await expect(brief).toContainText("Verification failed");
   await brief.getByRole("button", { name: "Show hint" }).click();
   await expect(brief).toContainText("Try both pings");
   await expect(brief).not.toContainText("Compare Host 1");
-  await selectDevice(page, "Host 1");
-  await page.getByRole("button", { name: /Lab brief: Missing Default Gateway/i }).click();
+  await brief.getByRole("button", { name: "Close lab brief" }).click();
+  await expect(gateway).toHaveValue("");
+  await recall.click();
   await brief.getByRole("button", { name: "Show next hint" }).click();
   await expect(brief).toContainText("Compare Host 1");
   await expect(brief).not.toContainText("Inspect Router 1’s interface");
@@ -91,19 +108,19 @@ test("hints and explanation leave the fault intact until a learner repairs and s
   await expect(page.locator("dialog[aria-label='Show explanation']")).toHaveCount(0);
   await expect(reveal).toBeFocused();
   await expect(brief).not.toContainText("Host 1 has no default gateway");
+  expect(await inspectTopology()).toEqual(before);
   if (isMobile) await reveal.tap();
   else await reveal.press("Enter");
   await page.getByRole("button", { name: "Reveal explanation" }).click();
   await expect(brief).toContainText("Host 1 has no default gateway");
-  expect(await topology()).toEqual(before);
+  expect(await inspectTopology()).toEqual(before);
   await check.click();
   await expect(brief).toContainText("Verification failed");
   await brief.getByRole("button", { name: "Close lab brief" }).click();
-  const gateway = page.getByLabel("Default gateway", { exact: true });
   await expect(gateway).toHaveValue("");
   await gateway.fill("192.168.1.1");
   await expect(page.locator('.apply-status[data-state="clean"]')).toBeVisible();
-  await page.getByRole("button", { name: /Lab brief: Missing Default Gateway/i }).click();
+  await recall.click();
   await check.click();
   await expect(brief).toContainText("Solved");
   await brief.getByRole("button", { name: "Reset lab" }).click();
