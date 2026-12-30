@@ -1,8 +1,14 @@
 import { expect, test } from "@playwright/test";
 import { addDevice, finishOperation, menuAction, openComposer, selectDevice } from "../helpers/ui";
 
-test("the library returns keyboard focus to File on Escape", async ({ page }) => {
+test("the library returns keyboard focus to each opener on Escape", async ({ page }) => {
   await page.goto("/");
+  const shortcut = page.getByRole("button", { name: "Open Lab Library" });
+  await shortcut.press("Enter");
+  await expect(page.getByRole("button", { name: "Close lab library" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog.lab-library-dialog")).toHaveCount(0);
+  await expect(shortcut).toBeFocused();
   const file = page.getByRole("button", { name: "File", exact: true });
   await file.press("Enter");
   await page.getByRole("button", { name: "Labs", exact: true }).press("Enter");
@@ -53,7 +59,36 @@ for (const [width, height] of [[1440, 900], [390, 844], [844, 390]]) {
     await expect(reset).toBeVisible();
     await reset.scrollIntoViewIfNeeded();
     await expect(reset).toBeInViewport();
-    await expect(page.locator(".react-flow__node").first()).toBeInViewport();
+    const brief = page.getByRole("region", { name: "Switched LAN lab brief" });
+    await expect(brief).toContainText("192.168.1.20");
+    const panel = (await brief.boundingBox())!;
+    const scene = (await page.getByRole("region", { name: "Network topology workspace" }).boundingBox())!;
+    if (width < height) {
+      expect(panel.width).toBeGreaterThan(width * 0.8);
+      expect(panel.y - scene.y).toBeGreaterThanOrEqual(160);
+      expect(panel.y + panel.height).toBeLessThanOrEqual(height);
+      expect(panel.y + panel.height).toBeGreaterThan(height * 0.85);
+    } else {
+      expect(panel.x).toBeGreaterThan(width / 2);
+    }
+    const device = page.getByRole("group", { name: "Switch 1", exact: true });
+    if (isMobile) await device.tap({ timeout: 4000 });
+    else await device.click({ timeout: 4000 });
+    await expect(brief).toBeHidden();
+    const inspector = page.getByRole("navigation", { name: "Device inspection" });
+    await expect(inspector).toBeVisible();
+    const recall = page.getByRole("button", { name: "Lab brief: Switched LAN" });
+    if (isMobile) {
+      const box = (await recall.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+      await recall.tap();
+    } else {
+      await recall.press("Enter");
+    }
+    await expect(inspector).toBeHidden();
+    await expect(brief).toBeVisible();
+    await brief.getByRole("button", { name: "Close lab brief" }).press("Enter");
+    await expect(recall).toBeFocused();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }

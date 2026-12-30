@@ -47,6 +47,11 @@
 }
 
 @media (max-width: 47.99rem) {
+  /* Keep centered devices above the sheet while the brief body scrolls. */
+  .lab-brief {
+    max-height: max(14rem, 36dvh);
+  }
+
   .topbar-lab {
     min-height: 44px;
     max-width: 44px;
@@ -97,6 +102,12 @@
     left: var(--overlay-gap);
     right: auto;
     bottom: calc(var(--bottom-clearance) + 52px);
+  }
+}
+
+@media (max-height: 500px) {
+  .lab-brief {
+    max-height: none;
   }
 }
 

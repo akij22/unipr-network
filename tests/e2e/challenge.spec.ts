@@ -58,11 +58,22 @@ test("only an explicit check solves the repaired challenge at a historical step"
   await expect(slider).toHaveValue("2");
 });
 
-test("hints survive inspection and an explanation never applies the repair", async ({ page }) => {
+test("hints and explanation leave the fault intact until a learner repairs and saves progress", async ({ page, isMobile }) => {
   await page.goto("/");
   await menuAction(page, "Labs");
   await page.getByRole("dialog").getByRole("button", { name: /Missing Default Gateway/ }).click();
   const brief = page.locator(".lab-brief");
+  const check = brief.getByRole("button", { name: "Check solution" });
+  await expect(check).toBeEnabled();
+  const topology = () => page.locator(".react-flow__node, .react-flow__edge").evaluateAll(
+    elements => elements.map(el => [el.getAttribute("data-id"), el.getAttribute("aria-label"), el.textContent]),
+  );
+  await expect(page.locator(".react-flow__node")).toHaveCount(3);
+  await expect(page.locator(".react-flow__edge")).toHaveCount(2);
+  const before = await topology();
+  if (isMobile) await check.tap();
+  else await check.click();
+  await expect(brief).toContainText("Verification failed");
   await brief.getByRole("button", { name: "Show hint" }).click();
   await expect(brief).toContainText("Try both pings");
   await expect(brief).not.toContainText("Compare Host 1");
@@ -70,19 +81,39 @@ test("hints survive inspection and an explanation never applies the repair", asy
   await page.getByRole("button", { name: /Lab brief: Missing Default Gateway/i }).click();
   await brief.getByRole("button", { name: "Show next hint" }).click();
   await expect(brief).toContainText("Compare Host 1");
+  await expect(brief).not.toContainText("Inspect Router 1’s interface");
+  await brief.getByRole("button", { name: "Show next hint" }).click();
+  await expect(brief).toContainText("Inspect Router 1’s interface");
+  await expect(brief.getByRole("button", { name: "Show next hint" })).toHaveCount(0);
   const reveal = brief.getByRole("button", { name: "Show explanation" });
   await reveal.click();
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(page.locator("dialog[aria-label='Show explanation']")).toHaveCount(0);
+  await expect(reveal).toBeFocused();
   await expect(brief).not.toContainText("Host 1 has no default gateway");
-  await reveal.click();
+  if (isMobile) await reveal.tap();
+  else await reveal.press("Enter");
   await page.getByRole("button", { name: "Reveal explanation" }).click();
   await expect(brief).toContainText("Host 1 has no default gateway");
-  await brief.getByRole("button", { name: "Check solution" }).click();
+  expect(await topology()).toEqual(before);
+  await check.click();
   await expect(brief).toContainText("Verification failed");
+  await brief.getByRole("button", { name: "Close lab brief" }).click();
+  const gateway = page.getByLabel("Default gateway", { exact: true });
+  await expect(gateway).toHaveValue("");
+  await gateway.fill("192.168.1.1");
+  await expect(page.locator('.apply-status[data-state="clean"]')).toBeVisible();
+  await page.getByRole("button", { name: /Lab brief: Missing Default Gateway/i }).click();
+  await check.click();
+  await expect(brief).toContainText("Solved");
   await brief.getByRole("button", { name: "Reset lab" }).click();
+  await page.getByRole("button", { name: "Discard edits and reset" }).click();
   await expect(brief.getByRole("button", { name: "Show hint" })).toBeVisible();
   await expect(reveal).toBeVisible();
   await expect(brief).not.toContainText("Verification failed");
+  await page.reload();
+  await menuAction(page, "Labs");
+  await expect(page.getByRole("dialog").getByRole("button", { name: /Missing Default Gateway/ })).toContainText("Solved");
 });
 
 test("every challenge opens with a fault and keeps its explanation behind confirmation", async ({ page }) => {
