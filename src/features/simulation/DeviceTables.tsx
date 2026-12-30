@@ -31,7 +31,8 @@ export function DeviceTables({ controller }: { controller: AppController }) {
   const leaseCount = Object.values(runtime.dhcpLeases).filter((l) =>
     l.scopeId.startsWith(device.id + "/"),
   ).length;
-  const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+  const plural = (n: number, singular: string, pluralForm = `${singular}s`) =>
+    `${n} ${n === 1 ? singular : pluralForm}`;
   const summaryParts: string[] = [];
   if (device.kind === "router")
     summaryParts.push(
@@ -43,7 +44,13 @@ export function DeviceTables({ controller }: { controller: AppController }) {
       plural(leaseCount, "DHCP lease"),
     );
   if (device.kind !== "hub")
-    summaryParts.push(plural(learnedCount, isSwitch ? "MAC entry" : "ARP entry"));
+    summaryParts.push(
+      plural(
+        learnedCount,
+        isSwitch ? "MAC entry" : "ARP entry",
+        isSwitch ? "MAC entries" : "ARP entries",
+      ),
+    );
   summaryParts.push(`observed at step ${s.projection.cursor}`);
 
   return (

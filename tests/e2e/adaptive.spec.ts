@@ -53,13 +53,11 @@ for (const [width, height] of [
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    for (const name of ["Next step"]) {
-      const b = await page
-        .getByRole("button", { name, exact: true })
-        .boundingBox();
-      expect(b!.height).toBeGreaterThanOrEqual(44);
-      expect(b!.width).toBeGreaterThanOrEqual(44);
-    }
+    // Firefox can report 44 CSS pixels as 43.999996 through the browser protocol.
+    const target = await page.getByRole("button", { name: "Next step", exact: true })
+      .evaluate((button) => button.getBoundingClientRect().toJSON());
+    expect(target.height).toBeGreaterThanOrEqual(44);
+    expect(target.width).toBeGreaterThanOrEqual(44);
   });
 }
 test("supports keyboard controls and reduced motion without losing focus", async ({

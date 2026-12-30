@@ -54,14 +54,14 @@ test("opens the PC terminal only from the bottom bar and closes it from its tab"
   await firstLog.press("Backspace");
   await expect(pc).toBeAttached();
   const closeInspector = page.getByRole("button", { name: "Close inspector", exact: true });
-  await closeInspector.click();
+  if (!isMobile) await closeInspector.click();
   await expect(sidebar).toBeHidden();
   await expect(firstLog).toContainText("Show available commands");
   const fullPanel = (await terminals.boundingBox())!;
   expect(fullPanel.width).toBe(page.viewportSize()!.width);
-  await expect(pc).toBeFocused();
-  await pc.press("Enter");
   if (!isMobile) {
+    await expect(pc).toBeFocused();
+    await pc.press("Enter");
     const restoredPanel = (await terminals.boundingBox())!;
     const restoredInspector = (await sidebar.boundingBox())!;
     expect(restoredPanel.x + restoredPanel.width).toBe(restoredInspector.x);
@@ -76,8 +76,16 @@ test("opens the PC terminal only from the bottom bar and closes it from its tab"
 
   await addDevice(page, "host");
   await selectDevice(page, "Host 2");
+  if (isMobile) {
+    await expect(terminals).toBeHidden();
+    await open.tap();
+  }
   await expect(terminals.getByRole("log", { name: "Host 2 terminal output" })).not.toContainText("Show available commands");
   await selectDevice(page, "Host 1");
+  if (isMobile) {
+    await expect(terminals).toBeHidden();
+    await open.tap();
+  }
   await expect(firstLog).toContainText("Show available commands");
 });
 

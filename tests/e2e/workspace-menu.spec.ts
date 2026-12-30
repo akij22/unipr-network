@@ -138,7 +138,7 @@ test("starts simulation from the top-bar button, lights up simulation mode, and 
   const startSim = page.getByRole("button", { name: "Start simulation", exact: true });
   await expect(startSim).toBeVisible();
   await expect(page.locator('[data-simulation-visible="false"]')).toBeAttached();
-  await expect(page.getByText("Simulation mode", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Simulation controls", exact: true })).toHaveCount(0);
 
   // Opening and dismissing via Escape restores focus to the top-bar trigger without entering simulation mode.
   await startSim.click();
@@ -176,7 +176,7 @@ test("starts simulation from the top-bar button, lights up simulation mode, and 
   await expect(page.locator(".ping-composer")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Next step", exact: true })).toBeFocused();
   await expect(page.locator('[data-simulation-visible="true"]')).toBeAttached();
-  await expect(page.getByText("Simulation mode", { exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Simulation controls", exact: true })).toBeVisible();
   const slider = page.getByRole("slider", { name: "Known events" });
   await expect(slider).toHaveValue("0");
   expect(Number(await slider.getAttribute("max"))).toBeGreaterThan(1);
@@ -190,7 +190,7 @@ test("starts simulation from the top-bar button, lights up simulation mode, and 
   // Resetting the network returns to editing mode.
   await page.getByRole("button", { name: "Reset network state", exact: true }).click();
   await expect(page.locator('[data-simulation-visible="false"]')).toBeAttached();
-  await expect(page.getByText("Simulation mode", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Simulation controls", exact: true })).toHaveCount(0);
   expect(
     await page.locator(".flow-surface").evaluate((el) => getComputedStyle(el).backgroundImage),
   ).toBe("none");

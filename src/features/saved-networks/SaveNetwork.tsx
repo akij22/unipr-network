@@ -9,25 +9,34 @@ export function SaveNetwork({
   onClose,
 }: {
   controller: AppController;
-  onClose: () => void;
+  onClose: (saved?: boolean) => void;
 }) {
   const s = useApp(controller),
     ref = useRef<HTMLDialogElement>(null),
+    savedRef = useRef(false),
+    closedRef = useRef(false),
     [name, setName] = useState(s.document.name);
   useEffect(() => {
     ref.current?.showModal();
   }, []);
+  const finishClose = () => {
+    if (closedRef.current) return;
+    closedRef.current = true;
+    onClose(savedRef.current);
+  };
   const save = async (overwriteId?: string) => {
     await controller.dispatch({ type: "document.save", name, overwriteId });
-    if (!controller.getSnapshot().issue) ref.current?.close();
+    if (!controller.getSnapshot().issue) {
+      savedRef.current = true;
+      ref.current?.close();
+    }
   };
   return (
     <dialog
       ref={ref}
       className="protocol-dialog save-dialog"
       aria-label="Save network"
-      onClose={onClose}
-      onCancel={onClose}
+      onClose={finishClose}
     >
       <div className="section-head">
         <h2>Save your network</h2>

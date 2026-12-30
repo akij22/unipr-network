@@ -147,12 +147,15 @@ function FlowCanvas({
   );
 
   const [nodes, setNodes] = useState<FlowNode[]>([]);
+  const [nodesKey, setNodesKey] = useState<string | null>(null);
+  const documentKey = `${state.document.id}:${state.viewEpoch}`;
   useEffect(() => {
     setNodes(current => {
       const byId = new Map(current.map(node => [node.id, node]));
       return projectedNodes.map(node => ({ ...byId.get(node.id), ...node }));
     });
-  }, [projectedNodes]);
+    setNodesKey(documentKey);
+  }, [projectedNodes, documentKey]);
 
   const edges = useMemo<FlowEdge[]>(
     () =>
@@ -184,20 +187,28 @@ function FlowCanvas({
     [onReady],
   );
 
-  // Wait for node measurements before fitting legacy configurations. Restoring
-  // a saved viewport runs only once per opened document, never on selection.
+  // Wait for node measurements and node sync before fitting opened/reset
+  // configurations. Restoring a saved viewport runs only once per document
+  // epoch, never on selection.
   useEffect(() => {
-    if (!ready || !nodesInitialized || nodes.length === 0) return;
-    const key = `${state.document.id}:${state.viewEpoch}`;
-    if (restoredFor.current === key) return;
-    restoredFor.current = key;
+    if (!ready || !nodesInitialized || nodes.length === 0 || nodesKey !== documentKey) return;
+    if (restoredFor.current === documentKey) return;
     const viewport = viewToViewport(state.document.view);
-    const restore = viewport
-      ? flow.setViewport(viewport, { duration: 0 })
-      : flow.fitView({ padding: 0.3, maxZoom: 1.2, duration: 0 });
-    void restore.catch(onError);
-  }, [ready, nodesInitialized, nodes.length, state.document.id,
-    state.viewEpoch, state.document.view, flow, onError]);
+    let cancelled = false;
+    const frame = requestAnimationFrame(() => {
+      if (cancelled) return;
+      restoredFor.current = documentKey;
+      const restore = viewport
+        ? flow.setViewport(viewport, { duration: 0 })
+        : flow.fitView({ padding: 0.3, maxZoom: 1.2, duration: 0 });
+      void restore.catch(onError);
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [ready, nodesInitialized, nodes.length, nodesKey, documentKey,
+    state.document.view, flow, onError]);
 
   const saveViewport = useCallback(
     (viewport: Viewport) => {

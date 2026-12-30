@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { FlaskConicalIcon, LayersIcon } from "lucide-react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { useWorkspaceActions, type WorkspaceActions } from "./use-workspace-actions";
 import { WorkspaceMenu } from "./WorkspaceMenu";
@@ -19,24 +21,47 @@ import { PacketInspector } from "../features/simulation/PacketInspector";
 import { HostTerminals } from "../features/simulation/HostTerminals";
 import { SaveNetwork } from "../features/saved-networks/SaveNetwork";
 import { SavedNetworks } from "../features/saved-networks/SavedNetworks";
+import { LabLibrary } from "../features/labs/LabLibrary";
+import { LabBrief } from "../features/labs/LabBrief";
 import { observeTopologyNetworks } from "../features/networks/observe-networks";
 import { NetworksCanvasOverlay } from "../features/networks/NetworksCanvasOverlay";
+
+const compactQuery = "(max-width: 59.99rem), (max-height: 500px)";
+
+function isCompactViewport() {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(compactQuery).matches
+  );
+}
 
 function restoreFocus(target: () => HTMLElement | null | undefined) {
   requestAnimationFrame(() => {
     // Preserve focus already moved to playback or another surviving control.
     if (document.activeElement !== document.body &&
-      !document.activeElement?.closest(".device-rail, .ping-composer")) return;
+      !document.activeElement?.closest(".device-rail, .ping-composer, .lab-brief")) return;
     target()?.focus({ preventScroll: true });
   });
 }
 
-function restoreMenuFocus(menu: "topology" | "simulation") {
+function restoreMenuFocus(menu: "file" | "topology" | "simulation") {
   restoreFocus(() => document.querySelector<HTMLElement>(`[data-menu="${menu}"]`));
 }
 
 function restoreSimulationTriggerFocus() {
   restoreFocus(() => document.querySelector<HTMLElement>('[data-simulation-trigger="topbar"]'));
+}
+
+function restoreLabTriggerFocus() {
+  restoreFocus(() => document.querySelector<HTMLElement>('[data-lab-trigger="topbar"]'));
+}
+
+function restoreEmptyLabsFocus() {
+  restoreFocus(() =>
+    document.querySelector<HTMLElement>('[data-labs-trigger="canvas"]') ??
+    document.querySelector<HTMLElement>('[data-menu="file"]'),
+  );
 }
 
 export function App({ controller, renderActions }: {
@@ -45,8 +70,14 @@ export function App({ controller, renderActions }: {
 }) {
   const state = useApp(controller);
   const actions = useWorkspaceActions(controller);
-  const { catalog, save, networks, ping, setCatalog, setSave, setNetworks } = actions;
+  const {
+    catalog, save, networks, labs: labsOpen, ping,
+    setCatalog, setSave, setNetworks, setLabs,
+  } = actions;
   const [inspecting, setInspecting] = useState<"packet" | "device">("device");
+  const [labBriefOpen, setLabBriefOpen] = useState(() => state.lab !== null);
+  const [labModalOpen, setLabModalOpen] = useState(false);
+  const pendingLabRef = useRef<string | null>(null);
   const [networksOpen, setNetworksOpen] = useState(false);
   const networkAnalysis = useMemo(
     () =>
@@ -82,9 +113,79 @@ export function App({ controller, renderActions }: {
     setCatalog(false);
     restoreMenuFocus("topology");
   };
+  const labEpochKey = state.lab ? `${state.lab.id}:${state.viewEpoch}` : null;
+  const deviceSelection = state.selection?.kind === "device" ? state.selection : null;
+  const operationId = state.projection.operationId;
+  const prevRailTriggersRef = useRef({
+    labEpochKey,
+    deviceSelection,
+    operationId,
+  });
+
+  useEffect(() => {
+    const prev = prevRailTriggersRef.current;
+    prevRailTriggersRef.current = { labEpochKey, deviceSelection, operationId };
+
+    if (labEpochKey !== prev.labEpochKey) {
+      setLabBriefOpen(labEpochKey !== null);
+      if (labEpochKey !== null) {
+        setCatalog(false);
+        requestAnimationFrame(() => {
+          document.querySelector<HTMLElement>('[data-lab-trigger="topbar"]')?.focus({ preventScroll: true });
+        });
+        if (isCompactViewport()) {
+          setTerminal((previous) => ({ ...previous, expanded: false }));
+        }
+      }
+      return;
+    }
+
+    if (operationId !== null && operationId !== prev.operationId) {
+      setLabBriefOpen(false);
+      if (labBriefOpen) setInspecting("packet");
+      return;
+    }
+
+    if (deviceSelection !== null && deviceSelection !== prev.deviceSelection) {
+      setLabBriefOpen(false);
+      setInspecting("device");
+      if (isCompactViewport()) {
+        setTerminal((previous) => previous.expanded ? { ...previous, expanded: false } : previous);
+      }
+    }
+  }, [labEpochKey, deviceSelection, operationId, setCatalog, labBriefOpen]);
+
+  useEffect(() => {
+    const viewport = window.matchMedia(compactQuery);
+    const reconcilePanels = () => {
+      if (!viewport.matches) return;
+      if (catalog) setLabBriefOpen(false);
+      if (catalog || labBriefOpen) {
+        setTerminal((previous) => previous.expanded ? { ...previous, expanded: false } : previous);
+      }
+    };
+    reconcilePanels();
+    viewport.addEventListener("change", reconcilePanels);
+    return () => viewport.removeEventListener("change", reconcilePanels);
+  }, [catalog, labBriefOpen]);
+
+  const toggleLabBrief = () => {
+    if (!state.lab) return;
+    if (labBriefOpen) {
+      setLabBriefOpen(false);
+      return;
+    }
+    setCatalog(false);
+    if (isCompactViewport()) {
+      setTerminal((previous) => (previous.expanded ? { ...previous, expanded: false } : previous));
+    }
+    setLabBriefOpen(true);
+  };
+
   const packetActive = state.projection.operationId !== null,
-    deviceActive = state.selection?.kind === "device";
-  const modalOpen = save || networks || ping;
+    deviceActive = state.selection?.kind === "device",
+    labActive = state.lab !== null && labBriefOpen;
+  const modalOpen = save || networks || labsOpen || ping || labModalOpen;
   const activeIssueRef = useRef(state.issue);
   activeIssueRef.current = state.issue;
   const activeNoticeRef = useRef(state.notice);
@@ -175,7 +276,7 @@ export function App({ controller, renderActions }: {
       )
         return;
       const snapshot = controller.getSnapshot();
-      if (save || networks || ping) return;
+      if (modalOpen) return;
       // Reserve these keys on the canvas even without a selection: WebKit
       // otherwise treats Backspace as browser history navigation.
       event.preventDefault();
@@ -189,7 +290,7 @@ export function App({ controller, renderActions }: {
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [controller, save, networks, ping]);
+  }, [controller, modalOpen]);
   return (
     <div
       className="app canvas-app"
@@ -205,6 +306,8 @@ export function App({ controller, renderActions }: {
             actions={actions}
             networksOpen={networksOpen}
             onToggleNetworks={toggleNetworks}
+            labBriefOpen={labActive}
+            onToggleLabBrief={toggleLabBrief}
           />
         )}
         {/* The playback row belongs to a started operation: a running or
@@ -213,12 +316,46 @@ export function App({ controller, renderActions }: {
       </div>
       <Toaster />
       {save && (
-        <SaveNetwork controller={controller} onClose={() => setSave(false)} />
+        <SaveNetwork
+          controller={controller}
+          onClose={(saved) => {
+            setSave(false);
+            const nextLabId = pendingLabRef.current;
+            pendingLabRef.current = null;
+            if (saved && nextLabId) {
+              void controller.dispatch({ type: "lab.open", id: nextLabId });
+              return;
+            }
+            if (!saved) restoreMenuFocus("file");
+          }}
+        />
       )}{" "}
       {networks && (
         <SavedNetworks
           controller={controller}
-          onClose={() => setNetworks(false)}
+          onClose={() => {
+            setNetworks(false);
+            restoreMenuFocus("file");
+          }}
+        />
+      )}{" "}
+      {labsOpen && (
+        <LabLibrary
+          controller={controller}
+          onClose={() => {
+            setLabs(false);
+            if (actions.labsSource === "empty-canvas") restoreEmptyLabsFocus();
+            else restoreMenuFocus("file");
+          }}
+          onSaveBeforeOpen={(labId) => {
+            pendingLabRef.current = labId;
+            setLabs(false);
+            actions.openSave();
+          }}
+          onOpened={() => {
+            setLabs(false);
+            setLabBriefOpen(true);
+          }}
         />
       )}
       <main
@@ -260,7 +397,24 @@ export function App({ controller, renderActions }: {
             <EventSummary controller={controller} />
           </div>
           <div className="inspection-overlay">
-            {packetActive && deviceActive ? (() => {
+            {labActive ? (
+              <LabBrief
+                controller={controller}
+                revealedHints={state.revealedHints}
+                explanationRevealed={state.explanationRevealed}
+                onRevealNextHint={() => void controller.dispatch({ type: "lab.hint" })}
+                onRevealExplanation={() => void controller.dispatch({ type: "lab.explain" })}
+                onOpenLibrary={() => actions.openLabs("menu")}
+                onOpenNextChallenge={(id) =>
+                  void controller.dispatch({ type: "lab.open", id, discardChanges: true })
+                }
+                onClose={() => {
+                  setLabBriefOpen(false);
+                  restoreLabTriggerFocus();
+                }}
+                onModalOpenChange={setLabModalOpen}
+              />
+            ) : packetActive && deviceActive ? (() => {
               const targetSwitch = (
                 <div
                   className="panel-switch segmented"
@@ -294,6 +448,20 @@ export function App({ controller, renderActions }: {
               <DeviceInspector controller={controller} />
             ) : null}
           </div>
+          {state.document.network.devices.length === 0 && (
+            <Button
+              type="button"
+              variant="surface"
+              size="default"
+              className="lab-empty-shortcut z-10 min-h-11 rounded-lg px-3"
+              data-labs-trigger="canvas"
+              disabled={state.busy}
+              onClick={() => actions.openLabs("empty-canvas")}
+            >
+              <FlaskConicalIcon className="size-4 text-primary" aria-hidden="true" />
+              <span>Open Lab Library</span>
+            </Button>
+          )}
           <button
             type="button"
             className="networks-canvas-toggle"
@@ -301,16 +469,10 @@ export function App({ controller, renderActions }: {
             aria-pressed={networksOpen}
             onClick={toggleNetworks}
           >
-            <svg
+            <LayersIcon
               className="networks-canvas-toggle-icon"
-              viewBox="0 0 24 24"
               aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M12 3 3 8l9 5 9-5-9-5Z" />
-              <path d="M3 13l9 5 9-5" />
-              <path d="M3 17.5 12 22l9-4.5" />
-            </svg>
+            />
             <span className="networks-canvas-toggle-label">
               Highlight networks
             </span>
@@ -323,11 +485,17 @@ export function App({ controller, renderActions }: {
             controller={controller}
             hostId={terminalHostId}
             expanded={terminalExpanded}
-            onExpandedChange={(expanded) => setTerminal({
-              epoch: state.viewEpoch,
-              hostId: terminalHostId,
-              expanded,
-            })}
+            onExpandedChange={(expanded) => {
+              if (expanded && isCompactViewport()) {
+                setLabBriefOpen(false);
+                setCatalog(false);
+              }
+              setTerminal({
+                epoch: state.viewEpoch,
+                hostId: terminalHostId,
+                expanded,
+              });
+            }}
           />
         </div>
       </main>

@@ -1,3 +1,4 @@
+import { labs } from "../content/labs";
 import { expect, it } from "vitest";
 import { createSession } from "./session";
 import { fixture } from "../../tests/fixtures/networks";
@@ -156,5 +157,91 @@ it("does not let a delayed start replace a newer loaded network", async () => {
   expect(fresh).toMatchObject({
     ok: true,
     value: { operationId: "new", status: "active" },
+  });
+});
+
+it("follows the Switched LAN brief through ARP, switch learning and a cached ping", async () => {
+  const lab = labs.find((entry) => entry.id === "switched-lan")!;
+  if (lab.kind !== "preset") throw new Error("Expected a preset");
+  expect(lab.steps.join(" ")).toContain("192.168.1.20");
+  const session = createSession(lab.network, 1, memoryJournal());
+  let requestId = 0;
+  async function ping(operationId: string) {
+    const send = (command: SessionCommand) =>
+      session.handle({ requestId: ++requestId, revision: 1, operationId, command });
+    const operation = { kind: "ping", sourceId: "host-1", destination: "192.168.1.20" } as const;
+    expect(await send({ type: "start", operation })).toMatchObject({ ok: true });
+    const events = [];
+    for (let i = 0; i < 100; i++) {
+      const result = await send({ type: "next" });
+      if (!result.ok) throw new Error(result.issue.code);
+      events.push(result.value.event?.kind);
+      if (result.value.status !== "active") {
+        expect(result.value.status).toBe("completed");
+        return { events, state: result.value.state };
+      }
+    }
+    throw new Error("Ping did not complete");
+  }
+  const first = await ping("first");
+  expect(first.events).toContain("arp.request");
+  expect(first.events).toContain("icmp.echoReply");
+  expect(first.state.arp["host-1/eth0/192.168.1.20"]).toBe("02:00:00:00:00:02");
+  expect(first.state.mac).toEqual({
+    "switch-1/02:00:00:00:00:01": "p1",
+    "switch-1/02:00:00:00:00:02": "p2",
+  });
+  expect((await ping("repeat")).events).not.toContain("arp.request");
+});
+
+it("bounds verification work without using the live journal or changing the active operation", async () => {
+  const lab = labs.find((entry) => entry.id === "missing-default-gateway")!;
+  if (lab.kind !== "challenge") throw new Error("Expected a challenge");
+  const journal = memoryJournal();
+  const session = createSession(lab.network, 1, journal, 1);
+  const identity = { revision: 1, operationId: "manual" };
+  await session.handle({
+    ...identity,
+    requestId: 1,
+    command: {
+      type: "start",
+      operation: {
+        kind: "ping",
+        sourceId: "host-1",
+        destination: "192.168.1.1",
+      },
+    },
+  });
+  const before = await journal.read("manual", 0, 100);
+  const command = {
+    type: "verify",
+    labId: lab.id,
+    network: lab.network,
+    verification: lab.verification,
+  } as const;
+  expect(
+    await session.handle({ ...identity, requestId: 2, command }),
+  ).toMatchObject({
+    ok: true,
+    value: { kind: "resource", message: expect.stringMatching(/limit/i) },
+  });
+  expect(await journal.read("manual", 0, 100)).toEqual(before);
+  expect(
+    await session.handle({
+      ...identity,
+      requestId: 3,
+      command,
+      operationId: "stale",
+    }),
+  ).toMatchObject({ ok: false, issue: { code: "STALE_OPERATION" } });
+  expect(
+    await session.handle({
+      ...identity,
+      requestId: 4,
+      command: { type: "next" },
+    }),
+  ).toMatchObject({
+    ok: true,
+    value: { cursor: 1, operationId: "manual", status: "active" },
   });
 });

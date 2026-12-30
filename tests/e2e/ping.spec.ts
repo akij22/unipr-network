@@ -130,7 +130,10 @@ test("places ping endpoints in one row on desktop and stacks them on narrow view
   await openComposer(page);
 
   const dialog = page.getByRole("dialog", { name: "Ping simulation", exact: true });
-  const sourceBox = await dialog.getByLabel("Source host", { exact: true }).boundingBox();
+  // Wait for the opening transition before comparing geometry across frames.
+  const source = dialog.getByLabel("Source host", { exact: true });
+  await source.click({ trial: true });
+  const sourceBox = await source.boundingBox();
   const destBox = await dialog.getByLabel("Destination IPv4", { exact: true }).boundingBox();
   const dialogBox = await dialog.boundingBox();
   expect(sourceBox).not.toBeNull();

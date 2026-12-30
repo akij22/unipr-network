@@ -1,6 +1,7 @@
+import type { Lab } from "../content/labs";
 import type { NetworkConfig, PortRef, Issue } from "../domain/types";
 import type { SavedNetworkSummary } from "../storage/documents";
-import type { Projection } from "../runtime/messages";
+import type { CheckResult, Projection } from "../runtime/messages";
 import type { AppAction } from "./actions";
 export type NetworkDocument = {
   schema: 1;
@@ -17,6 +18,13 @@ export type NetworkDocument = {
   };
 };
 export type AppState = {
+  lab: Lab | null;
+  revealedHints: number;
+  explanationRevealed: boolean;
+  solvedChallengeIds: readonly string[];
+  progressMemoryOnly: boolean;
+  checking: boolean;
+  checkResult: Pick<CheckResult, "kind" | "message"> | null;
   document: NetworkDocument;
   projection: Projection;
   selection: { kind: "device" | "link"; id: string } | null;

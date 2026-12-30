@@ -41,7 +41,7 @@ The single top bar holding workspace menus and, when an operation is active, the
 _Avoid_: Navbar, toolbar, header bar
 
 **Contextual Rail**:
-The single right-hand inspection panel (rendered as a bottom sheet on compact viewports) for focused inspection or configuration of one target at a time—device, packet, or device catalog.
+The single right-hand inspection panel (rendered as a bottom sheet on compact viewports) for focused inspection or configuration of one target at a time—device, packet, device catalog, or active Lab.
 _Avoid_: Sidebar, side panel, floating inspector
 
 **Bottom Dock**:
@@ -65,3 +65,33 @@ _Avoid_: Design mode, static mode, idle mode
 **Simulation Mode**:
 The active inspection state when a ping or DHCP operation has started or retains history, marked by warm amber canvas illumination and the playback row in the Top Chrome.
 _Avoid_: Playback mode, live mode, run mode
+
+### Lab Library
+
+**Lab Library**:
+The built-in catalog of immutable preconfigured learning activities bundled with the app, distinct from user-saved networks in `My networks`.
+_Avoid_: Template gallery, scenario list, saved networks
+
+**Lab**:
+An immutable built-in learning activity in the Lab Library that opens as an in-memory working copy on the canvas, classified as either a Preset or a Challenge.
+_Avoid_: Scenario, lesson, blueprint
+
+**Preset**:
+A working, preconfigured Lab topology meant for immediate exploration and simulation without a fault to repair.
+_Avoid_: Example, template, demo
+
+**Challenge**:
+A Lab topology containing one or more intentional configuration or cabling faults paired with a verifiable objective for the learner to repair.
+_Avoid_: Quiz, exercise, puzzle, troubleshoot mode
+
+**Lab brief**:
+The panel that describes the active Lab. A Preset suggests experiments. A Challenge presents the objective, hints, explanation and **Check solution** action.
+
+**Challenge attempt**:
+The learner’s work from opening or resetting a Challenge until they reset the Lab or leave it. Editing the network and using **Reset network** keep the same attempt.
+
+**Solved**:
+The current Challenge configuration passed **Check solution**. Running a ping or revealing the explanation alone cannot earn this status.
+
+**Solved previously**:
+The browser remembers a successful check for this Challenge, but the current configuration has no confirmed pass. See [ADR 0003](docs/adr/0003-lab-library-and-challenge-verification.md).

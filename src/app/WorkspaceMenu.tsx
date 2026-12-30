@@ -1,22 +1,27 @@
+import { completion } from "../features/labs/completion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  BookOpenIcon,
+  CableIcon,
+  CircleCheckIcon,
+  CircleHelpIcon,
+  FlaskConicalIcon,
+  FolderOpenIcon,
+  HistoryIcon,
+  LoaderCircleIcon,
+  NetworkIcon,
+  PlayIcon,
+  PlusIcon,
+  SaveIcon,
+  SendHorizontalIcon,
+  WrenchIcon,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { useWorkspaceTour } from "../features/learning/WorkspaceTour";
 import type { AppController } from "./types";
 import type { WorkspaceActions } from "./use-workspace-actions";
 import { useApp } from "./use-app";
-
-const icon = (path: string) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={path} /></svg>
-);
-
-const ICONS = {
-  add: icon("M12 5v14M5 12h14"),
-  connect: icon("M4 12h5M15 12h5M9 8h6v8H9z"),
-  play: icon("M7 5.5l11 6.5-11 6.5z"),
-  send: icon("M4 12h12M12 6l6 6-6 6"),
-  save: icon("M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"),
-  library: icon("M4 6h16M4 12h16M4 18h10"),
-  network: icon("M12 4v5M12 9l-6 6M12 9l6 6M6 15v5M18 15v5"),
-} as const;
 
 function BrandMark() {
   return (
@@ -44,6 +49,13 @@ function BrandMark() {
 
 type MenuId = "file" | "topology" | "simulation" | "help";
 
+const MENU_ICONS = {
+  file: FolderOpenIcon,
+  topology: NetworkIcon,
+  simulation: SendHorizontalIcon,
+  help: CircleHelpIcon,
+};
+
 const MENU_LABELS: Record<MenuId, string> = {
   file: "File",
   topology: "Topology",
@@ -58,11 +70,15 @@ export function WorkspaceMenu({
   actions,
   networksOpen,
   onToggleNetworks,
+  labBriefOpen,
+  onToggleLabBrief,
 }: {
   controller: AppController;
   actions: WorkspaceActions;
   networksOpen?: boolean;
   onToggleNetworks?: () => void;
+  labBriefOpen?: boolean;
+  onToggleLabBrief?: () => void;
 }) {
   const state = useApp(controller);
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
@@ -83,39 +99,45 @@ export function WorkspaceMenu({
     trigger(id)?.focus({ preventScroll: true });
     void action();
   };
-  const menu = (id: MenuId, items: ReactNode) => (
-    <div
-      className="topbar-menu"
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null))
-          setOpenMenu((current) => (current === id ? null : current));
-      }}
-    >
-      <button
-        type="button"
-        className="topbar-trigger"
-        data-menu={id}
-        aria-expanded={openMenu === id}
-        aria-controls={`topbar-${id}`}
-        onKeyDown={event => {
-          // WebKit can skip native buttons when tabbing into a disclosure.
-          if (openMenu !== id || event.key !== "Tab" || event.shiftKey) return;
-          const first = event.currentTarget.nextElementSibling
-            ?.querySelector<HTMLButtonElement>("button:enabled");
-          if (first) {
-            event.preventDefault();
-            first.focus();
-          }
+  const menu = (id: MenuId, items: ReactNode) => {
+    const Icon = MENU_ICONS[id];
+    return (
+      <div
+        className="topbar-menu"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null))
+            setOpenMenu((current) => (current === id ? null : current));
         }}
-        onClick={() => setOpenMenu(openMenu === id ? null : id)}
       >
-        {MENU_LABELS[id]}
-      </button>
-      <div id={`topbar-${id}`} className="topbar-popover" role="group" aria-label={MENU_LABELS[id]} hidden={openMenu !== id}>
-        {items}
+        <button
+          type="button"
+          className="topbar-trigger"
+          data-menu={id}
+          aria-label={MENU_LABELS[id]}
+          title={MENU_LABELS[id]}
+          aria-expanded={openMenu === id}
+          aria-controls={`topbar-${id}`}
+          onKeyDown={event => {
+            // WebKit can skip native buttons when tabbing into a disclosure.
+            if (openMenu !== id || event.key !== "Tab" || event.shiftKey) return;
+            const first = event.currentTarget.nextElementSibling
+              ?.querySelector<HTMLButtonElement>("button:enabled");
+            if (first) {
+              event.preventDefault();
+              first.focus();
+            }
+          }}
+          onClick={() => setOpenMenu(openMenu === id ? null : id)}
+        >
+          <Icon className="topbar-menu-icon" size={16} aria-hidden="true" />
+          <span>{MENU_LABELS[id]}</span>
+        </button>
+        <div id={`topbar-${id}`} className="topbar-popover" role="group" aria-label={MENU_LABELS[id]} hidden={openMenu !== id}>
+          {items}
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
   const devices = state.document.network.devices.length;
   const links = state.document.network.links.length;
   const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
@@ -140,27 +162,47 @@ export function WorkspaceMenu({
       >
         {menu("file", <>
           <button type="button" className="topbar-item" disabled={state.busy}
-            onClick={() => choose("file", actions.openSave)}>{ICONS.save}<span>Save network</span></button>
+            onClick={() => choose("file", actions.openSave)}>
+            <SaveIcon size={18} aria-hidden="true" />
+            <span>Save network</span>
+          </button>
           <button type="button" className="topbar-item"
-            onClick={() => choose("file", actions.openNetworks)}>{ICONS.library}<span>My networks</span></button>
+            onClick={() => choose("file", actions.openNetworks)}>
+            <FolderOpenIcon size={18} aria-hidden="true" />
+            <span>My networks</span>
+          </button>
+          <button type="button" className="topbar-item"
+            onClick={() => choose("file", () => actions.openLabs("menu"))}>
+            <FlaskConicalIcon size={18} aria-hidden="true" />
+            <span>Labs</span>
+          </button>
         </>)}
         {menu("topology", <>
           <button type="button" className="topbar-item" disabled={state.busy}
-            onClick={() => choose("topology", actions.openCatalog)}>{ICONS.add}<span>Add device</span></button>
+            onClick={() => choose("topology", actions.openCatalog)}>
+            <PlusIcon size={18} aria-hidden="true" />
+            <span>Add device</span>
+          </button>
           <button type="button" className="topbar-item" disabled={state.busy || devices < 2}
             aria-pressed={!!state.connection} onClick={() => choose("topology", actions.startConnection)}>
-            {ICONS.connect}<span>Connect ports</span></button>
+            <CableIcon size={18} aria-hidden="true" />
+            <span>Connect ports</span>
+          </button>
           {onToggleNetworks && (
             <button type="button" className="topbar-item"
               aria-pressed={!!networksOpen}
               onClick={() => choose("topology", onToggleNetworks)}>
-              {ICONS.network}<span>{networksOpen ? "Hide networks" : "Show networks"}</span>
+              <NetworkIcon size={18} aria-hidden="true" />
+              <span>{networksOpen ? "Hide networks" : "Show networks"}</span>
             </button>
           )}
         </>)}
         {menu("simulation", <>
           <button type="button" className="topbar-item" disabled={state.busy || !state.runtimeReady}
-            onClick={() => choose("simulation", actions.openPing)}>{ICONS.send}<span>Send a packet</span></button>
+            onClick={() => choose("simulation", actions.openPing)}>
+            <SendHorizontalIcon size={18} aria-hidden="true" />
+            <span>Send a packet</span>
+          </button>
         </>)}
         {menu("help", <>
           <button type="button" role="switch" className="topbar-item topbar-switch" aria-label="Tutorial mode"
@@ -170,11 +212,97 @@ export function WorkspaceMenu({
             <span className="topbar-track" data-on={state.tutorial} aria-hidden="true" />
           </button>
           <button className="topbar-item" onClick={() => choose("help", tour.replay)}>
-            {ICONS.network}Workspace tour
+            <NetworkIcon size={18} aria-hidden="true" />
+            Workspace tour
           </button>
         </>)}
       </nav>
       <div className="topbar-actions">
+        {state.lab && onToggleLabBrief && (() => {
+          const isChallenge = state.lab.kind === "challenge";
+          const { solved: solvedNow, solvedPreviously } = completion(state, state.lab);
+          const solvedLabel = solvedNow
+            ? "Solved"
+            : solvedPreviously
+              ? "Solved previously"
+              : null;
+          const statusSuffix = isChallenge
+            ? state.checking
+              ? solvedPreviously
+                ? " (Checking, Solved previously)"
+                : " (Checking)"
+              : solvedLabel
+                ? ` (${solvedLabel})`
+                : " (In progress)"
+            : "";
+          return (
+            <Button
+              type="button"
+              variant="surface"
+              size="sm"
+              className="topbar-lab"
+              data-lab-trigger="topbar"
+              data-lab-solved={
+                solvedNow ? "true" : solvedPreviously ? "previous" : undefined
+              }
+              aria-pressed={!!labBriefOpen}
+              aria-label={`Lab brief: ${state.lab.title}${statusSuffix}`}
+              title={`${labBriefOpen ? "Hide" : "Show"} ${state.lab.title} brief${statusSuffix}`}
+              onClick={() => {
+                setOpenMenu(null);
+                onToggleLabBrief();
+              }}
+            >
+              {state.checking ? (
+                <LoaderCircleIcon
+                  size={16}
+                  className="animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              ) : solvedPreviously ? (
+                <HistoryIcon size={16} aria-hidden="true" />
+              ) : solvedLabel ? (
+                <CircleCheckIcon
+                  size={16}
+                  className="topbar-lab-solved-icon"
+                  aria-hidden="true"
+                />
+              ) : isChallenge ? (
+                <WrenchIcon size={16} aria-hidden="true" />
+              ) : (
+                <BookOpenIcon size={16} aria-hidden="true" />
+              )}
+              <span className="topbar-lab-label">{state.lab.title}</span>
+              {isChallenge && (
+                <Badge
+                  variant={solvedNow ? "success" : "default"}
+                  className={
+                    solvedNow
+                      ? "topbar-lab-status"
+                      : "topbar-lab-status text-foreground"
+                  }
+                >
+                  {solvedNow ? (
+                    "Solved"
+                  ) : solvedPreviously ? (
+                    <>
+                      <span className="lab-previous-short" aria-hidden="true">
+                        Prev. solved
+                      </span>
+                      <span className="lab-previous-full">
+                        Solved previously
+                      </span>
+                    </>
+                  ) : state.checking ? (
+                    "Checking"
+                  ) : (
+                    "In progress"
+                  )}
+                </Badge>
+              )}
+            </Button>
+          );
+        })()}
         <button
           type="button"
           className="topbar-start"
@@ -187,7 +315,7 @@ export function WorkspaceMenu({
             actions.togglePingFromTopbar();
           }}
         >
-          {ICONS.play}
+          <PlayIcon size={14} aria-hidden="true" />
           <span className="topbar-start-label">
             Start<span className="topbar-start-extended"> simulation</span>
           </span>

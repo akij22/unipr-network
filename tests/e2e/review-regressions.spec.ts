@@ -137,20 +137,11 @@ test("restores the saved canvas pose when reopening without resizing", async ({
   await page.mouse.down();
   await page.mouse.move(box!.x + box!.width * 0.5 + 140, box!.y + box!.height * 0.5 + 60, { steps: 10 });
   await page.mouse.up();
-  // Wheel zoom differs the pose further from the default fit; zoom lives on
-  // the canvas gesture now.
+  const viewport = page.locator(".react-flow__viewport");
+  const scale = async () => (await viewport.getAttribute("style"))?.match(/scale\(([^)]+)\)/)?.[1];
+  const initialScale = await scale();
   await page.mouse.wheel(0, -120);
-  await expect
-    .poll(async () => {
-      const transform = await page
-        .locator(".react-flow__viewport")
-        .getAttribute("style");
-      return transform;
-    })
-    .not.toContain("translate(0px, 0px)");
-  const saved = await page
-    .locator(".react-flow__viewport")
-    .getAttribute("style");
+  await expect.poll(scale).not.toBe(initialScale);
   await menuAction(page, "Save network");
   await page.getByLabel("Network name", { exact: true }).fill("Canvas pose");
   await page
@@ -159,8 +150,10 @@ test("restores the saved canvas pose when reopening without resizing", async ({
   await expect(
     page.getByRole("dialog", { name: "Save network", exact: true }),
   ).not.toBeVisible();
-  for (let i = 0; i < 5; i++)
-    await page.mouse.wheel(0, -120);
+  const saved = await viewport.getAttribute("style");
+  await page.mouse.move(box!.x + box!.width * 0.5, box!.y + box!.height * 0.5);
+  await page.mouse.wheel(0, 240);
+  await expect.poll(() => viewport.getAttribute("style")).not.toBe(saved);
   await menuAction(page, "My networks");
   await page
     .getByRole("button", { name: "Open Canvas pose", exact: true })

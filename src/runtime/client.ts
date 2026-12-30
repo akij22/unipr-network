@@ -1,6 +1,5 @@
-import { fail, issue, type Result } from "../domain/types";
+import { fail, issue } from "../domain/types";
 import type {
-  Projection,
   SimulationClient,
   WorkerRequest,
   WorkerResponse,
@@ -8,13 +7,15 @@ import type {
 export function createSimulationClient(worker: Worker): SimulationClient {
   const pending = new Map<
     number,
-    { request: WorkerRequest; resolve: (r: Result<Projection>) => void }
+    { request: WorkerRequest; resolve: (r: WorkerResponse["result"]) => void }
   >();
   worker.onmessage = (e: MessageEvent<WorkerResponse>) => {
     const match = pending.get(e.data.requestId);
     if (!match) return;
     pending.delete(e.data.requestId);
+    const { command } = match.request;
     if (
+      e.data.labId !== (command.type === "verify" ? command.labId : null) ||
       e.data.revision !== match.request.revision ||
       e.data.operationId !== match.request.operationId
     )
