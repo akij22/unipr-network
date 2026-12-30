@@ -94,21 +94,16 @@ test("ping composer offers recovery actions on an empty topology", async ({ page
   await expect(page.locator(".react-flow__node")).toHaveCount(1);
 });
 
-test("empty canvas starter scrubs all 4 protocol frames and updates headers and MAC table", async ({ page }) => {
+test("empty canvas starter is centered with simple actions", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   const starter = page.getByRole("region", { name: "Get started" });
-  await expect(starter).toContainText("dst ff:ff:ff:ff:ff:ff");
-  await expect(starter).toContainText("p1→:01");
-
-  await starter.getByRole("button", { name: "2. Reply" }).click();
-  await expect(starter).toContainText("dst 02:00:00:00:00:01");
-  await expect(starter).toContainText("p2→:02");
-
-  await starter.getByRole("button", { name: "3. Echo" }).click();
-  await expect(starter).toContainText("Echo Request");
-
-  await starter.getByRole("button", { name: "4. Reply" }).click();
-  await expect(starter).toContainText("Echo Reply");
+  await expect(starter).toBeVisible();
+  const box = (await starter.boundingBox())!;
+  expect(Math.abs(box.x + box.width / 2 - 720)).toBeLessThan(24);
+  expect(Math.abs(box.y + box.height / 2 - 450)).toBeLessThan(80);
+  await expect(starter.getByRole("button", { name: "Try Switched LAN" })).toBeVisible();
+  await expect(starter.getByRole("button", { name: "Open Lab Library" })).toBeVisible();
 });
 
 test("empty canvas starter can be dismissed with the close button", async ({ page }) => {
