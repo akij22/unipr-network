@@ -461,6 +461,13 @@
   gap: var(--space-sm);
 }
 
+.tour-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-xs);
+  flex-shrink: 0;
+}
+
 .tour-title {
   margin: 0;
   font-family: var(--font-display);

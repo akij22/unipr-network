@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { FlaskConicalIcon, LayersIcon } from "lucide-react";
+import { LayersIcon } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
 import { Toaster } from "@/components/ui/sonner";
 import { useWorkspaceActions, type WorkspaceActions } from "./use-workspace-actions";
 import { WorkspaceMenu } from "./WorkspaceMenu";
@@ -23,6 +22,7 @@ import { SaveNetwork } from "../features/saved-networks/SaveNetwork";
 import { SavedNetworks } from "../features/saved-networks/SavedNetworks";
 import { LabLibrary } from "../features/labs/LabLibrary";
 import { LabBrief } from "../features/labs/LabBrief";
+import { EmptyCanvasStarter } from "../features/onboarding/EmptyCanvasStarter";
 import { observeTopologyNetworks } from "../features/networks/observe-networks";
 import { NetworksCanvasOverlay } from "../features/networks/NetworksCanvasOverlay";
 
@@ -77,6 +77,10 @@ export function App({ controller, renderActions }: {
   const [inspecting, setInspecting] = useState<"packet" | "device">("device");
   const [labBriefOpen, setLabBriefOpen] = useState(() => state.lab !== null);
   const [labModalOpen, setLabModalOpen] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(
+    () => state.document.network.devices.length > 0 || state.lab !== null,
+  );
+  const [starterDismissed, setStarterDismissed] = useState(false);
   const pendingLabRef = useRef<string | null>(null);
   const [networksOpen, setNetworksOpen] = useState(false);
   const networkAnalysis = useMemo(
@@ -114,6 +118,12 @@ export function App({ controller, renderActions }: {
     restoreMenuFocus("topology");
   };
   const labEpochKey = state.lab ? `${state.lab.id}:${state.viewEpoch}` : null;
+  const deviceCount = state.document.network.devices.length;
+  useEffect(() => {
+    if (!hasInteracted && (deviceCount > 0 || state.lab !== null)) {
+      setHasInteracted(true);
+    }
+  }, [hasInteracted, deviceCount, state.lab]);
   const deviceSelection = state.selection?.kind === "device" ? state.selection : null;
   const operationId = state.projection.operationId;
   const prevRailTriggersRef = useRef({
@@ -449,18 +459,16 @@ export function App({ controller, renderActions }: {
             ) : null}
           </div>
           {state.document.network.devices.length === 0 && (
-            <Button
-              type="button"
-              variant="surface"
-              size="default"
-              className="lab-empty-shortcut z-10 min-h-11 rounded-lg px-3"
-              data-labs-trigger="canvas"
-              disabled={state.busy}
-              onClick={() => actions.openLabs("empty-canvas")}
-            >
-              <FlaskConicalIcon className="size-4 text-primary" aria-hidden="true" />
-              <span>Open Lab Library</span>
-            </Button>
+            <EmptyCanvasStarter
+              hasInteracted={hasInteracted}
+              dismissed={starterDismissed}
+              busy={state.busy}
+              onTrySwitchedLan={() => {
+                void controller.dispatch({ type: "lab.open", id: "switched-lan" });
+              }}
+              onOpenLabs={() => actions.openLabs("empty-canvas")}
+              onDismiss={() => setStarterDismissed(true)}
+            />
           )}
           <button
             type="button"

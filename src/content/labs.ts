@@ -1,6 +1,7 @@
 import { additionalChallenges } from "./challenges";
 import { additionalPresets } from "./presets";
 import type { NetworkConfig } from "../domain/types";
+import type { Operation } from "../simulation/types";
 
 type PingEndpoints = Readonly<{
   sourceId: string;
@@ -25,7 +26,11 @@ type LabDetails = Readonly<{
 
 export type Lab = LabDetails &
   (
-    | Readonly<{ kind: "preset"; steps: readonly string[] }>
+    | Readonly<{
+        kind: "preset";
+        steps: readonly string[];
+        suggestedOperation?: Operation;
+      }>
     | Readonly<{
         kind: "challenge";
         difficulty: "beginner" | "intermediate" | "advanced";
@@ -44,6 +49,11 @@ export const labs: readonly Lab[] = [
     title: "Switched LAN",
     summary: "Ping across a switch to see how hosts resolve IPv4 addresses with ARP and how the switch learns MAC addresses.",
     tags: ["Ethernet", "ARP", "IPv4", "ICMP"],
+    suggestedOperation: {
+      kind: "ping",
+      sourceId: "host-1",
+      destination: "192.168.1.20",
+    },
     steps: [
       "Choose Start simulation (Start on a phone). Select Host 1 as the source, enter 192.168.1.20 for Host 2 and choose Start ping.",
       "Use Next (the right arrow) to reach the ARP request. Find the broadcast Destination MAC ff:ff:ff:ff:ff:ff in the packet. Choose Full packet and step through Host 2’s ARP reply and the ICMP exchange.",

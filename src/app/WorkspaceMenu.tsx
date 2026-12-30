@@ -82,7 +82,7 @@ export function WorkspaceMenu({
 }) {
   const state = useApp(controller);
   const [openMenu, setOpenMenu] = useState<MenuId | null>(null);
-  const tour = useWorkspaceTour();
+  const tour = useWorkspaceTour(controller);
   const bar = useRef<HTMLElement>(null);
   useEffect(() => {
     if (!openMenu) return;

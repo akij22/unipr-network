@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CompassIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  CheckIcon,
+  CircleCheckIcon,
+  CompassIcon,
+} from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import type { AppController } from "../../app/types";
+import { useApp } from "../../app/use-app";
 
 const seenKey = "unipr.workspace-tour.v1";
 
@@ -18,13 +27,13 @@ interface TourLesson {
 const lessons: readonly TourLesson[] = [
   {
     title: "Add two hosts",
-    copy: "Choose Topology → Add device → Host twice, or select Host twice in the left toolbar on wide screens. Drag them apart to make room for a cable, or open Lab Library to start from a guided preset or challenge.",
+    copy: "Select Host twice in the left toolbar (or Topology → Add device → Host on small screens) and drag them apart, or click Try Switched LAN to start from a working network.",
     wireLabel: "Ethernet",
     addresses: null,
   },
   {
     title: "Connect their ports",
-    copy: "Tap the orange dot on one host, then the dot on the other. A cable joins their Ethernet ports. For precise control, use Topology → Connect ports.",
+    copy: "Tap the orange dot on one host, then the dot on the other to cable their Ethernet ports. For keyboard or precise control, use Topology → Connect ports.",
     wireLabel: "Ethernet",
     addresses: null,
   },
@@ -36,7 +45,7 @@ const lessons: readonly TourLesson[] = [
   },
   {
     title: "Follow a ping",
-    copy: "Choose Simulation → Send a packet. Send a ping from the first host to 10.0.0.2. Use Next step to see how ARP finds the other host’s MAC address before ICMP tests reachability.",
+    copy: "Choose Start simulation in the top bar (Start on a phone). Send a ping from the first host to 10.0.0.2, then use Next step to see how ARP finds the other host’s MAC address before ICMP tests reachability.",
     wireLabel: "Ping",
     addresses: ["10.0.0.1", "10.0.0.2"],
   },
@@ -52,13 +61,33 @@ function initialMode(): TourMode {
   }
 }
 
-export function useWorkspaceTour() {
+export function useWorkspaceTour(controller: AppController) {
+  const state = useApp(controller);
   const [mode, setMode] = useState<TourMode>(initialMode);
   const [closingTarget, setClosingTarget] = useState<"closed" | "paused" | null>(null);
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState<StepDirection>("initial");
   const [launchCount, setLaunchCount] = useState(0);
   const exitTimer = useRef<number | null>(null);
+
+  const hosts = state.document.network.devices.filter((d) => d.kind === "host");
+  const hostCount = hosts.length;
+  const linkCount = state.document.network.links.length;
+  const addressedHosts = hosts.filter((h) => Boolean(h.ports[0]?.address)).length;
+  const simulationStarted = state.projection.operationId !== null;
+
+  const stepDone: readonly boolean[] = [
+    hostCount >= 2,
+    linkCount >= 1,
+    addressedHosts >= 2,
+    simulationStarted,
+  ];
+  const stepStatus: readonly string[] = [
+    hostCount >= 2 ? "Done" : `${hostCount} / 2 hosts`,
+    linkCount >= 1 ? "Done" : "0 links",
+    addressedHosts >= 2 ? "Done" : `${addressedHosts} / 2 addressed`,
+    simulationStarted ? "Done" : "Ready",
+  ];
 
   const clearExitTimer = useCallback(() => {
     if (exitTimer.current !== null) {
@@ -98,12 +127,56 @@ export function useWorkspaceTour() {
 
   useEffect(() => clearExitTimer, [clearExitTimer]);
 
+  // Dismiss the scratch-building tour when a prebuilt Lab is opened.
+  const activeLabId = state.lab?.id ?? null;
+  const prevLabIdRef = useRef<string | null>(activeLabId);
+  useEffect(() => {
+    if (activeLabId !== null && activeLabId !== prevLabIdRef.current) {
+      if (mode !== "closed" && closingTarget === null) {
+        beginExit("closed");
+      }
+    }
+    prevLabIdRef.current = activeLabId;
+  }, [activeLabId, mode, closingTarget, beginExit]);
+
+  // Minimize when the user selects a device so the tour never collides with DeviceInspector.
+  const hasSelection = state.selection !== null;
+  const prevSelectionRef = useRef(hasSelection);
+  useEffect(() => {
+    if (hasSelection && !prevSelectionRef.current && mode === "open" && closingTarget === null) {
+      beginExit("paused");
+    }
+    prevSelectionRef.current = hasSelection;
+  }, [hasSelection, mode, closingTarget, beginExit]);
+
+  // Auto-advance when the user completes the current step live on the canvas,
+  // including while paused (e.g. using the Topology menu on mobile).
+  const prevStepDoneRef = useRef<readonly boolean[]>(stepDone);
+  useEffect(() => {
+    const prev = prevStepDoneRef.current;
+    prevStepDoneRef.current = stepDone;
+    if (mode === "closed" || closingTarget === "closed") return;
+    if (!prev[step] && stepDone[step] && step < lessons.length - 1) {
+      const nextIncomplete = stepDone.findIndex((done, index) => index > step && !done);
+      setDirection("forward");
+      setStep(nextIncomplete === -1 ? step + 1 : nextIncomplete);
+    }
+  }, [hostCount, linkCount, addressedHosts, simulationStarted, mode, closingTarget, step]);
+
   useEffect(() => {
     if (mode !== "open" || closingTarget !== null) return;
     function minimize(event: Event) {
-      if (event.target instanceof Element && !event.target.closest(".workspace-tour")) {
-        beginExit("paused");
+      if (!(event.target instanceof Element)) return;
+      // Keep the tour visible while the learner adds devices from the left rail
+      // or drags/cables nodes on the canvas; minimize for menus, dialogs, or inspectors.
+      if (
+        event.target.closest(
+          ".workspace-tour, .device-rail, .react-flow, .empty-canvas-starter",
+        )
+      ) {
+        return;
       }
+      beginExit("paused");
     }
     document.addEventListener("pointerdown", minimize);
     document.addEventListener("click", minimize, true);
@@ -147,6 +220,7 @@ export function useWorkspaceTour() {
   const lesson = lessons[step];
   const last = step === lessons.length - 1;
   const isClosing = closingTarget !== null;
+  const currentDone = stepDone[step];
 
   const panel =
     mode === "paused" ? (
@@ -177,9 +251,9 @@ export function useWorkspaceTour() {
                 key={item.title}
                 type="button"
                 className="tour-step-seg"
-                aria-label={`Step ${index + 1}: ${item.title}`}
+                aria-label={`Step ${index + 1}: ${item.title}${stepDone[index] ? " (completed)" : ""}`}
                 aria-current={index === step ? "step" : undefined}
-                data-done={index < step ? "true" : undefined}
+                data-done={stepDone[index] || index < step ? "true" : undefined}
                 onClick={() => goToStep(index)}
               >
                 <span className="tour-step-fill" aria-hidden="true" />
@@ -238,9 +312,17 @@ export function useWorkspaceTour() {
             <h2 id="tour-title" className="tour-title" tabIndex={-1}>
               {lesson.title}
             </h2>
-            <span className="tour-count">
-              {step + 1} / {lessons.length}
-            </span>
+            <div className="tour-meta">
+              <Badge variant={currentDone ? "success" : "mono"}>
+                {currentDone && (
+                  <CircleCheckIcon className="size-3.5" aria-hidden="true" />
+                )}
+                <span>{stepStatus[step]}</span>
+              </Badge>
+              <span className="tour-count">
+                {step + 1} / {lessons.length}
+              </span>
+            </div>
           </div>
           <p className="tour-copy">{lesson.copy}</p>
         </div>
